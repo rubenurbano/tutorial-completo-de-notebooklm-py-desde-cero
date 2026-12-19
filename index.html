@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tutorial Completo de notebooklm-py desde cero — by Rubén Sbarsky</title>
+  <style>
+    /* ==========================================================================
+       SISTEMA DE DESIGN TOKENS — PALETA TERRACOTA Y EXPRESO (MODO CLARO / OSCURO)
+       ========================================================================== */
+    :root {
+      --color-pastel: #FFD7D9;
+      --color-salmon: #F99490;
+      --color-terracotta: #DD6450;
+      --color-sienna: #A74926;
+      --color-espresso: #603218;
+      --color-mahogany: #7D361C;
+      --color-clay: #C4553B;
+      --color-rust: #843B1F;
+      --color-cocoa-muted: #7C462A;
+      --color-trail-green: #10B981;
+
+      /* Modo Oscuro por defecto para máximo impacto visual tecnológico */
+      --bg-app: #1F1008;
+      --bg-card: #2D170C;
+      --bg-subtle: #180C06;
+      --bg-nav: rgba(31, 16, 8, 0.94);
+      --border-default: #4D2815;
+      --text-primary: #FFF1F0;
+      --text-secondary: #F8DDDC;
+      --text-muted: #D8B4B2;
+      --text-accent: #F99490;
+      --badge-bg: rgba(221, 100, 80, 0.18);
+      --badge-text: #FFD7D9;
+      --code-bg: #140904;
+      --code-text: #FFD7D9;
+      --shadow-card: 0 10px 28px -6px rgba(0, 0, 0, 0.55);
+      --base-font-size: 16px;
+    }
+
+    html.light-mode {
+      --bg-app: #FFF8F7;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #FFECEE;
+      --bg-nav: rgba(255, 248, 247, 0.95);
+      --border-default: #FFD7D9;
+      --text-primary: #603218;
+      --text-secondary: #7C462A;
+      --text-muted: #843B1F;
+      --text-accent: #A74926;
+      --badge-bg: #FFECEE;
+      --badge-text: #603218;
+      --code-bg: #2D170C;
+      --code-text: #FFF1F0;
+      --shadow-card: 0 8px 24px -6px rgba(96, 50, 24, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: var(--base-font-size);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ==========================================================================
+       BARRA DE PROGRESO SUPERIOR Y CABECERA FIJA
+       ========================================================================== */
+    #reading-progress-wrap {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--border-default);
+      z-index: 60;
+    }
+
+    #reading-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #A74926 0%, #DD6450 50%, #F99490 100%);
+      transition: width 0.15s ease-out;
+    }
+
+    header.top-bar {
+      position: fixed;
+      top: 4px;
+      left: 0;
+      right: 0;
+      background: var(--bg-nav);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-default);
+      z-index: 50;
+      padding: 6px 10px;
+    }
+
+    .nav-row-primary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding-bottom: 4px;
+    }
+
+    .nav-row-primary::-webkit-scrollbar {
+      display: none;
+    }
+
+    .brand-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+    }
+
+    .brand-mini svg {
+      width: 28px;
+      height: 28px;
+      display: block;
+    }
+
+    .brand-mini-label {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--text-accent);
+      white-space: nowrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 42px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .chip:hover, .chip:focus-visible {
+      border-color: var(--color-terracotta);
+      background: var(--badge-bg);
+      outline: 2px solid var(--color-salmon);
+      outline-offset: 1px;
+    }
+
+    .chip.active {
+      background: linear-gradient(135deg, #A74926 0%, #DD6450 100%);
+      color: #FFFFFF;
+      border-color: #F99490;
+      box-shadow: 0 3px 10px rgba(221, 100, 80, 0.35);
+    }
+
+    .nav-tools-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-default);
+    }
+
+    .search-box-wrap {
+      position: relative;
+      flex: 1 1 160px;
+      min-width: 140px;
+    }
+
+    #global-search {
+      width: 100%;
+      min-height: 36px;
+      padding: 5px 10px 5px 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+    }
+
+    #global-search:focus {
+      outline: 2px solid var(--color-terracotta);
+    }
+
+    .search-icon-abs {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.85rem;
+      pointer-events: none;
+      opacity: 0.75;
+    }
+
+    .tool-btn {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .tool-btn:hover {
+      background: var(--badge-bg);
+      border-color: var(--color-terracotta);
+    }
+
+    /* ==========================================================================
+       PANEL LATERAL ÍNDICE (MENÚ SÁNDWICH)
+       ========================================================================== */
+    #dr {
+      position: fixed;
+      top: 96px;
+      left: 0;
+      bottom: 0;
+      width: min(330px, 88vw);
+      background: #0f172a;
+      border-right: 1px solid #1e3a5f;
+      transform: translateX(-105%);
+      transition: transform 0.25s ease;
+      z-index: 45;
+      overflow-y: auto;
+      padding: 12px;
+      box-shadow: 8px 0 30px rgba(0, 0, 0, 0.65);
+    }
+
+    #dr.o {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #38bdf8;
+      font-weight: 800;
+      padding: 6px 10px 10px;
+      border-bottom: 1px solid #1e3a5f;
+      margin-bottom: 8px;
+    }
+
+    #dr a {
+      display: flex;
+      align-items: center;
+      padding: 11px 12px;
+      border-radius: 8px;
+      color: #e2e8f0;
+      cursor: pointer;
+      min-height: 44px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      text-decoration: none;
+      margin-bottom: 4px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    #dr a:hover, #dr a:focus-visible {
+      background: rgba(255, 255, 255, 0.08);
+      outline: 2px solid #38bdf8;
+    }
+
+    #dr a.on {
+      background: rgba(0, 212, 255, 0.16);
+      color: #38bdf8;
+      font-weight: 700;
+      border-left: 3px solid #38bdf8;
+    }
+
+    /* ==========================================================================
+       CONTENEDOR PRINCIPAL Y PESTAÑAS (SECCIONES SPA)
+       ========================================================================== */
+    main.app-container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: var(--header-offset, 136px) 12px 96px;
+      scroll-margin-top: var(--header-offset, 136px);
+    }
+
+    @media (min-width: 640px) {
+      main.app-container {
+        padding: var(--header-offset, 124px) 20px 104px;
+      }
+    }
+
+    section.tab-panel {
+      display: none;
+      animation: fadeTabIn 0.25s ease;
+      scroll-margin-top: var(--header-offset, 136px);
+    }
+
+    section.tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeTabIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       HERO BANNER Y TÍTULO INICIO CON LOGO INTEGRADO
+       ========================================================================== */
+    .hero-card {
+      background: linear-gradient(135deg, #603218 0%, #7D361C 50%, #A74926 100%);
+      border: 1px solid #F99490;
+      border-radius: 18px;
+      padding: 18px 14px;
+      color: #FFF1F0;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .hero-card {
+        padding: 26px 24px;
+      }
+    }
+
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .hero-logo-box {
+      flex-shrink: 0;
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: #0a0e1a;
+      border: 1.5px solid #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-logo-box svg {
+      width: 44px;
+      height: 44px;
+    }
+
+    .hero-title-row h1 {
+      margin: 0;
+      font-size: clamp(1.28rem, 4.5vw, 1.95rem);
+      line-height: 1.2;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .hero-subtitle {
+      font-size: 0.95rem;
+      color: #FFD7D9;
+      margin: 0 0 14px;
+      font-weight: 500;
+    }
+
+    .svg-hero-stage {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto 14px;
+      aspect-ratio: 4 / 5;
+      background: radial-gradient(circle at 50% 42%, #18233c 0%, #0a0e1a 100%);
+      border-radius: 16px;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .svg-hero-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    /* ==========================================================================
+       TARJETAS, BLOQUES PEDAGÓGICOS, TABLAS Y CÓDIGO
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 22px;
+      }
+    }
+
+    h2.section-title {
+      font-size: clamp(1.25rem, 4vw, 1.65rem);
+      color: var(--text-accent);
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--border-default);
+      line-height: 1.25;
+    }
+
+    h3 {
+      font-size: 1.12rem;
+      color: var(--text-primary);
+      margin: 18px 0 10px;
+    }
+
+    h4 {
+      font-size: 1rem;
+      color: var(--text-accent);
+      margin: 14px 0 8px;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--badge-bg);
+      color: var(--text-accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+      word-break: break-word;
+    }
+
+    /* Bloques de código y comandos con botón COPIAR */
+    .code-block-wrapper {
+      background: var(--code-bg);
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      margin: 12px 0;
+      overflow: hidden;
+    }
+
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 215, 217, 0.15);
+      font-size: 0.75rem;
+      color: #F99490;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .copy-btn {
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #F99490;
+      background: #A74926;
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .copy-btn:hover {
+      background: #DD6450;
+    }
+
+    .copy-btn.copied {
+      background: #10B981;
+      border-color: #10B981;
+    }
+
+    pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      color: var(--code-text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Etiquetas pedagógicas */
+    .ped-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      background: var(--badge-bg);
+      color: var(--text-accent);
+      border: 1px solid var(--border-default);
+      margin-right: 4px;
+    }
+
+    .alert-box {
+      border-left: 4px solid var(--color-terracotta);
+      background: var(--bg-subtle);
+      padding: 12px 14px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0;
+      font-size: 0.92rem;
+    }
+
+    .alert-box strong {
+      color: var(--text-accent);
+    }
+
+    /* Tablas responsivas */
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      margin: 14px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border-default);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-default);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-accent);
+      font-weight: 800;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Enlaces externos con botón explícito "Abrir enlace en nueva ventana" */
+    .ext-link-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin: 6px 0;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      font-size: 0.84rem;
+    }
+
+    .ext-link-url {
+      font-family: ui-monospace, monospace;
+      word-break: break-all;
+      color: var(--text-primary);
+    }
+
+    .ext-link-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-open-new {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #A74926;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid #F99490;
+      cursor: pointer;
+    }
+
+    .btn-open-new:hover {
+      background: #603218;
+    }
+
+    /* ==========================================================================
+       ACORDEONES Y 33 PREGUNTAS (Q&A)
+       ========================================================================== */
+    .qa-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: var(--bg-subtle);
+      border-radius: 12px;
+      border: 1px solid var(--border-default);
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #A74926;
+      color: #FFFFFF;
+      border: 1px solid #F99490;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background: #603218;
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-default);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--badge-bg);
+      border-color: var(--color-terracotta);
+    }
+
+    details.qa-item, details.project-item {
+      border: 1px solid var(--border-default);
+      border-radius: 12px;
+      background: var(--bg-card);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    details.qa-item summary, details.project-item summary {
+      padding: 14px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    details.qa-item summary::-webkit-details-marker,
+    details.project-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.qa-item summary::after,
+    details.project-item summary::after {
+      content: "▼";
+      font-size: 0.78rem;
+      color: var(--text-accent);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .qa-body, .project-body {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border-default);
+    }
+
+    /* Checklist interactivo con persistencia */
+    .checklist-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .checklist-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: #DD6450;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       NAVEGACIÓN INFERIOR FIJA ENTRE PESTAÑAS + PIE DE AUTOR OBLIGATORIO
+       ========================================================================== */
+    .tab-footer-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 2px solid var(--border-default);
+    }
+
+    .author-signature-footer {
+      text-align: center;
+      margin-top: 28px;
+      padding: 18px 12px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #603218 0%, #7D361C 50%, #A74926 100%);
+      color: #FFD7D9;
+      border: 1px solid #F99490;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.6;
+    }
+
+    .author-signature-footer .sig-name {
+      font-size: 1.05rem;
+      color: #FFFFFF;
+      display: block;
+    }
+
+    .author-signature-footer .sig-motto {
+      font-size: 0.85rem;
+      color: #FFD7D9;
+      display: block;
+    }
+
+    /* ==========================================================================
+       BOTONES FLOTANTES ARRASTRABLES (INICIO Y ARRIBA)
+       ========================================================================== */
+    .floating-draggable {
+      position: fixed;
+      z-index: 55;
+      min-width: 52px;
+      min-height: 52px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #DD6450 0%, #603218 100%);
+      color: #FFFFFF;
+      border: 2px solid #FFD7D9;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .floating-draggable:active {
+      cursor: grabbing;
+      transform: scale(0.96);
+    }
+
+    #float-home-btn {
+      bottom: 84px;
+      right: 12px;
+    }
+
+    #float-top-btn {
+      bottom: 22px;
+      right: 12px;
+    }
+
+    /* ==========================================================================
+       MODAL DE MENSAJES (SIN ALERT/CONFIRM NATIVOS) Y RESULTADOS DE BÚSQUEDA
+       ========================================================================== */
+    #toast-msg {
+      position: fixed;
+      bottom: 148px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #search-results-panel {
+      display: none;
+      background: var(--bg-card);
+      border: 2px solid var(--color-terracotta);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    #search-results-panel.open {
+      display: block;
+    }
+
+    .search-hit-item {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-default);
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .search-hit-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    /* ==========================================================================
+       ANIMACIONES SVG HERO (RESPETANDO PREFERS-REDUCED-MOTION)
+       ========================================================================== */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinReverse {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes pulseCore {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+
+    @keyframes floatNode {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -48; }
+    }
+
+    .svg-spin-slow {
+      transform-origin: 200px 250px;
+      animation: spinSlow 24s linear infinite;
+    }
+
+    .svg-spin-rev {
+      transform-origin: 200px 250px;
+      animation: spinReverse 18s linear infinite;
+    }
+
+    .svg-pulse {
+      transform-origin: 200px 250px;
+      animation: pulseCore 3.5s ease-in-out infinite;
+    }
+
+    .svg-float-1 { animation: floatNode 4s ease-in-out infinite; }
+    .svg-float-2 { animation: floatNode 5.2s ease-in-out infinite 0.8s; }
+    .svg-float-3 { animation: floatNode 4.6s ease-in-out infinite 1.5s; }
+
+    .svg-flow-line {
+      stroke-dasharray: 8 8;
+      animation: dashFlow 2.2s linear infinite;
+    }
+
+    .paused-svg * {
+      animation-play-state: paused !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .svg-spin-slow, .svg-spin-rev, .svg-pulse,
+      .svg-float-1, .svg-float-2, .svg-float-3, .svg-flow-line {
+        animation: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       HOJA DE ESTILOS DE IMPRESIÓN Y PDF (A4 VERTICAL)
+       ========================================================================== */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm 12mm;
+      }
+
+      body, html {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11pt !important;
+      }
+
+      header.top-bar, #dr, #reading-progress-wrap,
+      .floating-draggable, .tab-footer-nav, .qa-controls,
+      .copy-btn, .hero-actions, #search-results-panel, .tool-btn {
+        display: none !important;
+      }
+
+      main.app-container {
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+
+      section.tab-panel {
+        display: block !important;
+        opacity: 1 !important;
+        margin-bottom: 24px !important;
+      }
+
+      .hero-card, .card, .author-signature-footer, details.qa-item, details.project-item {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        border: 1px solid #888888 !important;
+        box-shadow: none !important;
+      }
+
+      .hero-title-row h1, h2.section-title, h3, h4, .sig-name, .sig-motto {
+        color: #000000 !important;
+      }
+
+      pre, code {
+        background: #F4F4F4 !important;
+        color: #000000 !important;
+        border: 1px solid #CCCCCC !important;
+        white-space: pre-wrap !important;
+      }
+
+      .svg-hero-stage {
+        background: #0f172a !important;
+        max-width: 280px !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de progreso de lectura -->
+  <div id="reading-progress-wrap" aria-hidden="true">
+    <div id="reading-progress-bar"></div>
+  </div>
+
+  <!-- ==========================================================================
+       PLANTILLA MAESTRA SVG HERO (4:5) — EXTRACCIÓN ÚNICA Y MONTAJE DINÁMICO
+       ========================================================================== -->
+  <template id="master-svg-hero-template">
+    <svg viewBox="0 0 400 500" role="img" aria-label="Ilustración vectorial animada del ecosistema notebooklm-py conectando fuentes, CLI, Python y servidor MCP con Gemini Notebook">
+      <defs>
+        <radialGradient id="__UID__bgGlow" cx="50%" cy="50%" r="55%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+          <stop offset="55%" stop-color="#DD6450" stop-opacity="0.16"/>
+          <stop offset="100%" stop-color="#0a0e1a" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="__UID__shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="50%" stop-color="#DD6450"/>
+          <stop offset="100%" stop-color="#F99490"/>
+        </linearGradient>
+        <linearGradient id="__UID__coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#A74926"/>
+          <stop offset="50%" stop-color="#DD6450"/>
+          <stop offset="100%" stop-color="#38bdf8"/>
+        </linearGradient>
+        <filter id="__UID__neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Fondo atmosférico y cuadrícula técnica -->
+      <rect width="400" height="500" fill="#0a0e1a"/>
+      <circle cx="200" cy="250" r="190" fill="url(#__UID__bgGlow)"/>
+      <g stroke="#1e3a5f" stroke-width="0.7" opacity="0.45">
+        <line x1="0" y1="100" x2="400" y2="100"/>
+        <line x1="0" y1="250" x2="400" y2="250"/>
+        <line x1="0" y1="400" x2="400" y2="400"/>
+        <line x1="100" y1="0" x2="100" y2="500"/>
+        <line x1="200" y1="0" x2="200" y2="500"/>
+        <line x1="300" y1="0" x2="300" y2="500"/>
+      </g>
+
+      <!-- Anillos orbitales multicapa -->
+      <g class="svg-spin-slow">
+        <circle cx="200" cy="250" r="145" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="14 8 4 8" opacity="0.65"/>
+        <circle cx="200" cy="105" r="5" fill="#38bdf8" filter="url(#__UID__neonGlow)"/>
+        <circle cx="200" cy="395" r="5" fill="#F99490" filter="url(#__UID__neonGlow)"/>
+      </g>
+
+      <g class="svg-spin-rev">
+        <circle cx="200" cy="250" r="112" fill="none" stroke="#DD6450" stroke-width="2" stroke-dasharray="22 12" opacity="0.8"/>
+        <polygon points="312,250 302,244 302,256" fill="#FFD7D9"/>
+        <polygon points="88,250 98,244 98,256" fill="#38bdf8"/>
+      </g>
+
+      <!-- Líneas de flujo de datos hacia el núcleo -->
+      <g stroke="url(#__UID__shieldGrad)" stroke-width="2.2" fill="none" class="svg-flow-line">
+        <path d="M 75 110 Q 140 165 170 215"/>
+        <path d="M 325 110 Q 260 165 230 215"/>
+        <path d="M 75 390 Q 140 335 170 285"/>
+        <path d="M 325 390 Q 260 335 230 285"/>
+      </g>
+
+      <!-- Núcleo central: Escudo + Cerebro IA / NotebookLM -->
+      <g class="svg-pulse" filter="url(#__UID__neonGlow)">
+        <path d="M200 175 L258 198 L258 256 C258 295 232 322 200 336 C168 322 142 295 142 256 L142 198 Z"
+              fill="#0f172a" stroke="url(#__UID__shieldGrad)" stroke-width="3"/>
+        <circle cx="200" cy="252" r="36" fill="url(#__UID__coreGrad)" opacity="0.28"/>
+        <circle cx="200" cy="252" r="24" fill="#0a0e1a" stroke="#38bdf8" stroke-width="2"/>
+        <!-- Símbolo Play/Ejecución + Red -->
+        <polygon points="195,241 213,252 195,263" fill="#FFD7D9"/>
+        <text x="200" y="307" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800" font-family="monospace">notebooklm-py</text>
+      </g>
+
+      <!-- 4 Nodos Satélite: CLI, MCP, Fuentes, Studio -->
+      <g class="svg-float-1">
+        <rect x="26" y="76" width="96" height="46" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+        <text x="74" y="96" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="800" font-family="monospace">&gt;_ CLI</text>
+        <text x="74" y="112" text-anchor="middle" fill="#e2e8f0" font-size="9">Terminal / uv</text>
+      </g>
+
+      <g class="svg-float-2">
+        <rect x="278" y="76" width="96" height="46" rx="10" fill="#0f172a" stroke="#F99490" stroke-width="1.8"/>
+        <text x="326" y="96" text-anchor="middle" fill="#F99490" font-size="11" font-weight="800" font-family="monospace">MCP (39)</text>
+        <text x="326" y="112" text-anchor="middle" fill="#e2e8f0" font-size="9">Claude Desktop</text>
+      </g>
+
+      <g class="svg-float-3">
+        <rect x="26" y="378" width="96" height="46" rx="10" fill="#0f172a" stroke="#DD6450" stroke-width="1.8"/>
+        <text x="74" y="398" text-anchor="middle" fill="#FFD7D9" font-size="11" font-weight="800" font-family="monospace">FUENTES</text>
+        <text x="74" y="414" text-anchor="middle" fill="#e2e8f0" font-size="9">PDF · Web · YT</text>
+      </g>
+
+      <g class="svg-float-1">
+        <rect x="278" y="378" width="96" height="46" rx="10" fill="#0f172a" stroke="#10B981" stroke-width="1.8"/>
+        <text x="326" y="398" text-anchor="middle" fill="#10B981" font-size="11" font-weight="800" font-family="monospace">STUDIO</text>
+        <text x="326" y="414" text-anchor="middle" fill="#e2e8f0" font-size="9">Audio · Quiz · MD</text>
+      </g>
+
+      <!-- Cabecera y pie técnico dentro del lienzo 4:5 -->
+      <text x="200" y="36" text-anchor="middle" fill="#FFD7D9" font-size="12" font-weight="800" letter-spacing="2">GEMINI NOTEBOOK AUTOMATION</text>
+      <text x="200" y="472" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">v0.8.7 · PYTHON 3.10+ · JSON-RPC 2.0</text>
+    </svg>
+  </template>
+
+  <!-- ==========================================================================
+       BARRA DE NAVEGACIÓN SUPERIOR FIJA + MENÚ SÁNDWICH ÍNDICE
+       ========================================================================== -->
+  <header class="top-bar" role="banner">
+    <nav class="nav-row-primary" aria-label="Navegación principal por secciones">
+      <button class="chip" id="mb" aria-label="Abrir índice" aria-expanded="false">☰ Índice</button>
+
+      <!-- Logo Tutoriales IA integrado en SVG en la barra superior fija -->
+      <div class="brand-mini" title="Tutoriales IA — Rubén Sbarsky">
+        <svg viewBox="0 0 64 64" role="img" aria-label="Logo Tutoriales IA">
+          <defs>
+            <linearGradient id="navLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="14" fill="#0a0e1a"/>
+          <path d="M32 6 L54 15 L54 33 C54 46 44 54 32 59 C20 54 10 46 10 33 L10 15 Z" fill="none" stroke="url(#navLogoGrad)" stroke-width="3"/>
+          <path d="M29 18 C21 18 17 24 17 31 C17 38 21 44 29 44" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M35 18 L43 23 L43 39 L35 44" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="32" cy="31" r="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <polygon points="30,27 36,31 30,35" fill="#38bdf8"/>
+        </svg>
+        <span class="brand-mini-label">IA</span>
+      </div>
+
+      <!-- Pestañas temáticas (sin nombres tipo Cap. 01 ni Módulo 01) -->
+      <button class="chip active" data-tab="0">Inicio</button>
+      <button class="chip" data-tab="1">Fundamentos y MCP</button>
+      <button class="chip" data-tab="2">Instalación y Entorno</button>
+      <button class="chip" data-tab="3">Acceso y Uso CLI</button>
+      <button class="chip" data-tab="4">Conexión MCP</button>
+      <button class="chip" data-tab="5">10 Proyectos</button>
+      <button class="chip" data-tab="6">10 Casos Prácticos</button>
+      <button class="chip" data-tab="7">Prompts</button>
+      <button class="chip" data-tab="8">33 Preguntas (Q&amp;A)</button>
+      <button class="chip" data-tab="9">Errores</button>
+      <button class="chip" data-tab="10">Seguridad y Mantenimiento</button>
+      <button class="chip" data-tab="11">Glosario</button>
+      <button class="chip" data-tab="12">Fuentes</button>
+      <button class="chip" data-tab="13">Créditos</button>
+    </nav>
+
+    <!-- Herramientas interactivas globales -->
+    <div class="nav-tools-bar">
+      <div class="search-box-wrap">
+        <span class="search-icon-abs" aria-hidden="true">🔍</span>
+        <input type="search" id="global-search" placeholder="Buscar comando, error o concepto..." aria-label="Buscar en todo el tutorial">
+      </div>
+      <button class="tool-btn" id="btn-font-dec" title="Reducir tamaño de letra" aria-label="Reducir tamaño de letra">A−</button>
+      <button class="tool-btn" id="btn-font-inc" title="Aumentar tamaño de letra" aria-label="Aumentar tamaño de letra">A+</button>
+      <button class="tool-btn" id="btn-theme-toggle" title="Cambiar entre tema oscuro y claro" aria-label="Cambiar tema">☀/🌙</button>
+      <button class="tool-btn" id="btn-print-pdf" title="Imprimir o guardar como PDF" aria-label="Imprimir o guardar como PDF">🖨 PDF</button>
+    </div>
+  </header>
+
+  <!-- Panel lateral Índice (Drawer) -->
+  <aside id="dr" aria-label="Índice completo del tutorial">
+    <div class="drawer-header">Índice Navegable del Tutorial</div>
+    <div id="dr-list"></div>
+  </aside>
+
+  <!-- ==========================================================================
+       CONTENIDO PRINCIPAL SPA (14 PESTAÑAS COMPLETAS)
+       ========================================================================== -->
+  <main class="app-container" id="main-content">
+
+    <!-- Panel dinámico de resultados de búsqueda -->
+    <div id="search-results-panel" role="region" aria-live="polite">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong style="color:var(--text-accent);">Resultados de búsqueda</strong>
+        <button class="tool-btn" id="close-search-btn">✕ Cerrar</button>
+      </div>
+      <div id="search-results-list"></div>
+    </div>
+
+    <!-- ========================================================================
+         PESTAÑA 0: INICIO
+         ======================================================================== -->
+    <section class="tab-panel active" id="sec-0" data-t="Inicio">
+      <div class="hero-card">
+        <div class="hero-title-row">
+          <!-- Logo Tutoriales IA integrado en SVG a la izquierda del título principal -->
+          <div class="hero-logo-box" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <defs>
+                <linearGradient id="heroLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="100%" stop-color="#a78bfa"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 5 L55 14 L55 33 C55 47 45 55 32 60 C19 55 9 47 9 33 L9 14 Z" fill="#0f172a" stroke="url(#heroLogoGrad)" stroke-width="3"/>
+              <path d="M29 17 C20 17 16 24 16 31 C16 38 20 45 29 45" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M35 17 L44 23 L44 39 L35 45" fill="none" stroke="#c084fc" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="32" cy="31" r="9" fill="#0a0e1a" stroke="#38bdf8" stroke-width="2"/>
+              <polygon points="30,27 36,31 30,35" fill="#38bdf8"/>
+            </svg>
+          </div>
+          <h1>Tutorial Completo de notebooklm-py desde cero by Rubén Sbarsky</h1>
+        </div>
+        <p class="hero-subtitle">Guía autodidacta, práctica y paso a paso para principiantes absolutos — Automatiza NotebookLM (Gemini Notebook) desde la terminal, Python y Claude Desktop.</p>
+
+        <!-- Contenedor SVG HERO montado desde plantilla única -->
+        <div class="svg-hero-stage" id="hero-svg-mount"></div>
+
+        <div class="hero-actions">
+          <button class="btn-primary" id="ix">☰ Ver índice</button>
+          <button class="btn-secondary" id="toggle-anim-btn">⏸ Pausar / Reanudar animación</button>
+          <button class="btn-primary" onclick="go(1)">Comenzar aprendizaje →</button>
+        </div>
+      </div>
+
+      <!-- Nota de vigencia íntegra -->
+      <div class="card">
+        <h2 class="section-title">Nota de vigencia (léela antes de empezar)</h2>
+        <ul>
+          <li><strong>Fecha de consulta:</strong> 12 de diciembre de 2026.</li>
+          <li><strong>Versión analizada:</strong> <code>notebooklm-py</code> <strong>0.8.7</strong>, publicada en PyPI el 4 de diciembre de 2026. Es la última versión estable que encontré. La documentación que cito está en la rama <code>main</code> del repositorio, que puede ir algo por delante de esa versión (por ejemplo, menciona cambios previstos para la 0.9.0).</li>
+          <li><strong>Requisito de Python:</strong> 3.10 o superior (el proyecto declara compatibilidad con 3.10 a 3.15).</li>
+          <li><strong>Cambio de nombre de Google:</strong> en julio de 2026 Google rebautizó NotebookLM como <strong>Gemini Notebook</strong>. Según el propio proyecto, es el mismo producto y la librería funciona igual y conserva el nombre <code>notebooklm-py</code>. En este tutorial escribo «NotebookLM» porque es el nombre que sigue usando el código, los comandos y la documentación.</li>
+          <li><strong>Lo que NO he podido hacer:</strong> no he ejecutado los comandos contra una cuenta de Google real. Todo lo que ves procede de la documentación oficial del proyecto. Las salidas que muestro como ejemplo están marcadas como <strong>ilustrativas</strong> y pueden diferir de lo que veas en pantalla.</li>
+          <li><strong>Páginas leídas en copias:</strong> varias páginas de documentación me llegaron como copias guardadas, con fechas entre septiembre y diciembre de 2026. Si el proyecto cambió algo después, puede no aparecer aquí. La página de referencia de la CLI es muy larga y la leí hasta la sección de <code>auth refresh</code>; el resto lo cubre la tabla resumen de esa misma página.</li>
+          <li><strong>Qué no consulté:</strong> la referencia de la API de Python (<code>python-api.md</code>), <code>configuration.md</code> y <code>quota-limits.md</code>. Cuando toco esos temas lo digo.</li>
+          <li><strong>Cómo se hizo:</strong> este documento lo ha redactado una IA a partir de las fuentes de la sección 26. Si algo no coincide con lo que ves, manda la documentación oficial y la salida real de <code>notebooklm --help</code>.</li>
+          <li><strong>Proyecto no oficial:</strong> <code>notebooklm-py</code> no es un producto de Google. Usa interfaces internas sin documentar que Google puede cambiar sin avisar. Está en estado Beta según PyPI.</li>
+        </ul>
+      </div>
+
+      <!-- Cómo leer este documento + Presentación -->
+      <div class="card">
+        <h2 class="section-title">1. Presentación y cómo leer este documento</h2>
+        <p><span class="ped-tag">QUÉ ES</span> Este tutorial enseña a instalar y usar <code>notebooklm-py</code>, una herramienta gratuita y de código abierto (licencia MIT) que permite controlar NotebookLM desde la terminal, desde programas en Python o desde un asistente de IA como Claude Desktop.</p>
+        <p><span class="ped-tag">A QUIÉN VA DIRIGIDO</span> A una persona adulta que no sabe programar, nunca ha abierto una terminal y no sabe qué es Python, pero quiere sacar partido a NotebookLM de forma más rápida o automática.</p>
+        <h3>Qué vas a aprender</h3>
+        <ul>
+          <li>Qué es NotebookLM, qué es <code>notebooklm-py</code> y qué es MCP, con palabras sencillas.</li>
+          <li>A preparar tu ordenador e instalar la herramienta desde cero.</li>
+          <li>A iniciar sesión con tu cuenta de Google y comprobar que funciona.</li>
+          <li>A crear notebooks, añadir fuentes, hacer preguntas con citas y generar material (resúmenes, cuestionarios, tarjetas de estudio, podcasts).</li>
+          <li>A conectar la herramienta con Claude Desktop para hacerlo todo conversando.</li>
+          <li>A resolver los problemas más comunes y a proteger tu cuenta.</li>
+        </ul>
+        <p><strong>Conocimientos previos:</strong> Ninguno técnico. Sabes usar un navegador, copiar y pegar, y tienes una cuenta de Google. Todo lo demás se explica aquí.</p>
+
+        <h3>Etiquetas pedagógicas de cada práctica</h3>
+        <ul>
+          <li><strong>QUÉ VAMOS A HACER:</strong> el objetivo del paso.</li>
+          <li><strong>POR QUÉ:</strong> el motivo.</li>
+          <li><strong>DÓNDE:</strong> la ventana o carpeta donde actúas.</li>
+          <li><strong>COMANDO:</strong> lo que copias y pegas. Los bloques de código contienen solo lo que se ejecuta, sin comentarios.</li>
+          <li><strong>RESULTADO ESPERADO:</strong> lo que deberías ver.</li>
+          <li><strong>COMPROBACIÓN:</strong> cómo saber que funcionó.</li>
+          <li><strong>SI ALGO FALLA:</strong> qué hacer.</li>
+          <li><strong>IMPORTANTE:</strong> advertencias que no conviene saltarse.</li>
+        </ul>
+        <p>Los ejemplos principales son para <strong>Windows 10/11 con PowerShell</strong>. Cuando el procedimiento cambia en macOS o Linux, lo indico aparte.</p>
+      </div>
+
+      <!-- Lista de verificación de progreso persistente -->
+      <div class="card">
+        <h2 class="section-title">Tu Ruta de Progreso (Guardado automático)</h2>
+        <p>Marca cada hito conforme avances. Tu progreso se guarda localmente en este navegador:</p>
+        <div id="checklist-container">
+          <label class="checklist-row"><input type="checkbox" data-chk="c1"> <span>1. Comprendí qué es NotebookLM, <code>notebooklm-py</code> y MCP.</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c2"> <span>2. Instalé Python 3.10+ y <code>uv</code> en mi ordenador.</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c3"> <span>3. Instalé <code>notebooklm-py[browser,mcp]</code> y verifiqué <code>notebooklm --version</code>.</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c4"> <span>4. Inicié sesión con <code>notebooklm login</code> y validé con <code>notebooklm auth check --test</code>.</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c5"> <span>5. Creé mi primer notebook, añadí fuentes y realicé consultas con citas.</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c6"> <span>6. Generé y descargué materiales de Studio (cuestionario, informe o audio).</span></label>
+          <label class="checklist-row"><input type="checkbox" data-chk="c7"> <span>7. Conecté <code>notebooklm-mcp</code> con Claude Desktop y ejecuté una prueba real.</span></label>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <span></span>
+        <button class="btn-primary" onclick="go(1)">Siguiente: Fundamentos y MCP →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 1: FUNDAMENTOS Y MCP (SECCIONES 2, 3 Y 4)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-1" data-t="Fundamentos y MCP">
+      <div class="card">
+        <h2 class="section-title">2. NotebookLM y notebooklm-py</h2>
+
+        <h3>2.1. Qué es NotebookLM (ahora Gemini Notebook)</h3>
+        <p>NotebookLM es un servicio de Google en el que subes tus propias fuentes (páginas web, PDF, vídeos de YouTube, documentos, texto) y le haces preguntas. Las respuestas se basan en <strong>tus</strong> fuentes y llevan citas que remiten al pasaje de origen. Además puede generar material a partir de ellas: resúmenes, podcasts, vídeos, presentaciones, cuestionarios y más.</p>
+        <p>La documentación del proyecto lo describe como un motor «basado en fuentes» (<em>grounded</em>): Gemini hace el trabajo pesado de lectura y responde desde lo que tú le diste, con citas. Eso reduce, pero no elimina, las respuestas inventadas. Siempre conviene comprobar las citas importantes. Todo esto lo haces normalmente desde una página web, con el ratón.</p>
+
+        <h3>2.2. Qué es notebooklm-py</h3>
+        <p><code>notebooklm-py</code> es un programa creado por una comunidad de desarrolladores (el mantenedor principal es Teng Lin), <strong>no por Google</strong>. Sirve para hacer desde fuera lo que harías a mano en la web: crear notebooks, añadir fuentes, preguntar, generar y descargar material.</p>
+        <div class="alert-box">
+          <strong>Analogía del mando universal:</strong> Imagina un televisor sin mando oficial. Alguien fabrica un mando que envía señales que el televisor entiende, aunque el fabricante nunca las documentó. Funciona bien, pero si el fabricante cambia el televisor con una actualización, el mando puede dejar de funcionar hasta que lo reajusten. <code>notebooklm-py</code> es ese mando: útil y completo, pero dependiente de interfaces que Google puede modificar.
+        </div>
+        <p>El propio proyecto lo advierte en su cabecera: usa APIs de Google sin documentar, no está afiliado a Google, puede romperse cuando Google cambie algo y está sujeto a límites de uso. Lo recomienda para prototipos, investigación y proyectos personales.</p>
+
+        <h3>2.3. Qué problema resuelve y qué permite</h3>
+        <ul>
+          <li>Crear un notebook y cargarle 30 fuentes con un solo comando en vez de 30 clics.</li>
+          <li>Descargar en bloque el material que genera NotebookLM, en formatos que la web no ofrece o no ofrece tan cómodamente: cuestionarios y tarjetas en JSON, Markdown o HTML, tablas en CSV, mapas mentales en JSON, presentaciones en PPTX.</li>
+          <li>Programar tareas (por ejemplo, generar un resumen de audio cada semana).</li>
+          <li>Hacer que un asistente de IA use tus notebooks como memoria o como base documental.</li>
+        </ul>
+        <p>«Automatizar» significa dejar que un programa haga por ti una secuencia de pasos que normalmente harías tú a mano.</p>
+
+        <h3>2.4. Conceptos que aparecen en todo el tutorial</h3>
+        <ul>
+          <li><strong>Biblioteca o paquete de Python:</strong> un conjunto de código ya escrito que otros programas pueden reutilizar. <code>notebooklm-py</code> es un paquete de Python.</li>
+          <li><strong>CLI (interfaz de línea de comandos):</strong> una forma de manejar un programa escribiendo órdenes de texto en una ventana especial llamada terminal. <strong>Ejecutar un comando</strong> es escribir una orden y pulsar Intro. La CLI de este proyecto se llama <code>notebooklm</code>.</li>
+          <li><strong>MCP (Model Context Protocol):</strong> un estándar para que una aplicación de IA pueda usar herramientas externas.</li>
+          <li><strong>Cliente MCP:</strong> la aplicación de IA que usa las herramientas (por ejemplo, Claude Desktop).</li>
+          <li><strong>Servidor MCP:</strong> el programa que ofrece esas herramientas. Aquí, <code>notebooklm-mcp</code>.</li>
+        </ul>
+
+        <h3>2.5. Cómo encajan las piezas (Diagrama de Arquitectura)</h3>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Arquitectura Interna de notebooklm-py</span></div>
+          <pre>[Tú] ──(escribes comandos)──► [CLI: notebooklm] ───────────────┐
+[Tú] ──(conversas con IA)───► [Cliente MCP: Claude Desktop] ───┼──► [Lógica común notebooklm-py] ──► [NotebookLM / Gemini Notebook]
+[Tu programa en Python] ───────────────────────────────────────┘</pre>
+        </div>
+        <p><strong>El esquema con palabras:</strong> Tú puedes dar órdenes de tres maneras: escribiendo comandos en la terminal (CLI), conversando con una IA que a su vez usa el servidor MCP, o escribiendo un programa en Python. Las tres rutas acaban en la misma lógica interna de <code>notebooklm-py</code>, que habla con NotebookLM usando tu sesión de Google. La documentación de la versión 0.8.0 indica que la CLI, el servidor MCP y un servidor REST experimental son adaptadores sobre ese mismo núcleo, por eso el servidor MCP «se comporta igual que <code>notebooklm &lt;comando&gt;</code>».</p>
+
+        <h3>2.6. Para quién puede ser útil y 2.7. Qué NO hace o no garantiza</h3>
+        <p><strong>Útil para:</strong> Estudiantes e investigadores que manejan muchas fuentes; personas que quieren exportar cuestionarios o tarjetas de estudio; quien trabaja con Claude Desktop o Claude Code y quiere usar NotebookLM como base documental; quien quiere programar tareas repetidas. No es la mejor opción si solo necesitas un par de notebooks al mes: la web oficial es más sencilla y estable.</p>
+        <ul>
+          <li>No es oficial y Google no da soporte. Puede dejar de funcionar sin previo aviso.</li>
+          <li>No salta los límites de tu cuenta (número de notebooks, fuentes, generaciones). El proyecto indica que los límites dependen de tu tipo de cuenta.</li>
+          <li>No garantiza que lo generado por NotebookLM sea correcto. Eso depende del servicio de Google.</li>
+          <li>No convierte MCP en magia: una IA conectada solo puede hacer lo que el servidor expone.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">3. Qué es MCP (Model Context Protocol)</h2>
+        <h3>3.1. El problema que resuelve</h3>
+        <p>Una IA conversacional, por sí sola, solo produce texto. Para que consulte tu agenda, lea archivos o use NotebookLM necesita una forma ordenada de «pedir cosas» a otros programas. Antes, cada aplicación inventaba su propio método. MCP (<em>Model Context Protocol</em>, «protocolo de contexto para modelos») es un estándar abierto para eso. Fue presentado por Anthropic en noviembre de 2024.</p>
+        <p><strong>Analogía:</strong> Piensa en un enchufe estándar. Sin él, cada aparato necesitaría un cable distinto. Con él, cualquier aparato compatible funciona en cualquier toma. MCP es ese enchufe entre aplicaciones de IA y herramientas.</p>
+
+        <h3>3.2. Piezas y vocabulario</h3>
+        <ul>
+          <li><strong>Host:</strong> la aplicación de IA que coordina todo (por ejemplo, Claude Desktop o Visual Studio Code).</li>
+          <li><strong>Cliente MCP:</strong> un componente del host que mantiene la conexión con un servidor concreto.</li>
+          <li><strong>Servidor MCP:</strong> un programa que ofrece contexto o capacidades a los clientes. «Servidor» no implica que esté en Internet: puede ejecutarse en tu propio ordenador.</li>
+          <li><strong>Herramientas (<em>tools</em>):</strong> funciones que la IA puede invocar para actuar, como «crear un notebook» o «hacer una pregunta». Además existen <em>resources</em> (datos que se pueden leer) y <em>prompts</em> (plantillas), pero <code>notebooklm-py</code> se centra en herramientas.</li>
+        </ul>
+
+        <h3>3.3. Cómo se comunican y 3.4. Papel de notebooklm-py</h3>
+        <p>Cliente y servidor intercambian mensajes en formato JSON-RPC 2.0. Primero hay una fase de inicio en la que acuerdan versión y capacidades. Después el cliente pide la lista de herramientas (<code>tools/list</code>) y puede ejecutarlas (<code>tools/call</code>). MCP define dos formas de transporte: <strong>stdio</strong> (el cliente arranca el servidor como un proceso local y hablan por entrada y salida estándar) y <strong>HTTP</strong> (para servidores accesibles por red). Claude Desktop usa stdio con <code>notebooklm-py</code>.</p>
+        <p><code>notebooklm-py</code> incluye un servidor MCP llamado <code>notebooklm-mcp</code> que expone <strong>39 herramientas</strong> (según la guía MCP del proyecto) para gestionar notebooks y fuentes, preguntar, generar y descargar material, lanzar investigaciones y controlar el uso compartido. La propia guía lo califica de <strong>experimental / preview</strong>: los nombres y parámetros de las herramientas pueden cambiar entre versiones sin la garantía de compatibilidad que sí tiene el resto de la librería.</p>
+
+        <h3>3.5. Qué NO significa MCP</h3>
+        <ul>
+          <li>No da inteligencia ni permisos nuevos a la IA: solo conecta herramientas que alguien programó.</li>
+          <li>No garantiza seguridad por sí mismo. Un servidor MCP que maneja tu cuenta de Google es tan sensible como tu cuenta.</li>
+          <li>No significa que el servidor esté en Internet ni que lo gestione Anthropic.</li>
+          <li>No sustituye a la CLI: son dos puertas a lo mismo.</li>
+        </ul>
+
+        <h3>3.6. CLI frente a servidor MCP</h3>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Aspecto</th>
+                <th>CLI (<code>notebooklm ...</code>)</th>
+                <th>Servidor MCP (<code>notebooklm-mcp</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Quién da las órdenes</td><td>Tú, escribiendo comandos</td><td>Una IA, a petición tuya en lenguaje natural</td></tr>
+              <tr><td>Dónde se usa</td><td>Terminal</td><td>Claude Desktop, Claude Code, Cursor, Windsurf, etc.</td></tr>
+              <tr><td>Control</td><td>Total y literal</td><td>La IA decide qué herramienta usar; el cliente suele pedir tu permiso</td></tr>
+              <tr><td>Ideal para</td><td>Scripts, tareas repetidas, descargas en bloque</td><td>Conversar, investigar, encadenar tareas</td></tr>
+              <tr><td>Estabilidad según el proyecto</td><td>CLI estable dentro de su política de versiones</td><td>Experimental / preview</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">4. Qué podemos hacer con notebooklm-py</h2>
+        <p>Todas las funciones de esta tabla constan en la documentación del proyecto (README, referencia de la CLI y guía MCP). «CLI» y «MCP» indican dónde está disponible:</p>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Función</th>
+                <th>Qué permite</th>
+                <th>Para qué sirve</th>
+                <th>CLI</th>
+                <th>MCP</th>
+                <th>Ejemplo realista</th>
+                <th>Limitaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Notebooks</td><td>Crear, copiar, listar, renombrar, borrar, resumen</td><td>Organizar proyectos</td><td>Sí</td><td>Sí</td><td><code>notebooklm create "Tesis"</code></td><td>Tope de notebooks según tu cuenta</td></tr>
+              <tr><td>Fuentes</td><td>Añadir URL, YouTube, archivos (PDF, texto, Markdown, Word, EPUB, audio, vídeo, imágenes), Drive, texto pegado; listar, renombrar, borrar, refrescar, leer texto completo</td><td>Cargar material</td><td>Sí</td><td>Sí</td><td><code>notebooklm source add "./paper.pdf"</code></td><td>Archivos HTML rechazados; &gt;20 MB pueden agotar tiempo; webs anti-bots pueden indexarse mal</td></tr>
+              <tr><td>Chat</td><td>Preguntas con citas, historial, personalidad, sugerencias</td><td>Consultar tus fuentes</td><td>Sí</td><td>Sí</td><td><code>notebooklm ask "¿Cuáles son los temas clave?"</code></td><td>La IA puede equivocarse; comprueba citas</td></tr>
+              <tr><td>Notas</td><td>Crear, listar, renombrar, borrar; guardar respuestas como nota</td><td>Guardar conclusiones</td><td>Sí</td><td>Sí</td><td><code>notebooklm ask "..." --save-as-note</code></td><td>Ninguna relevante</td></tr>
+              <tr><td>Etiquetas de fuentes</td><td>Agrupar fuentes por tema (automático o manual)</td><td>Ordenar muchas fuentes</td><td>Sí</td><td>Solo filtro al listar</td><td><code>notebooklm label generate</code></td><td>Gestión de etiquetas no figura entre las 39 herramientas MCP</td></tr>
+              <tr><td>Investigación</td><td>Búsqueda en web o Drive (modo rápido o profundo) con importación</td><td>Reunir fuentes sobre un tema</td><td>Sí</td><td>Sí</td><td><code>notebooklm source add-research "tema"</code></td><td>Importación no atómica; hay que revisar el resultado</td></tr>
+              <tr><td>Estudio (Studio)</td><td>Generar audio, vídeo, presentación, infografía, cuestionario, tarjetas, informe, tabla de datos, mapa mental</td><td>Crear material</td><td>Sí</td><td>Sí</td><td><code>notebooklm generate quiz</code></td><td>Cuotas diarias; audio y vídeo tardan minutos</td></tr>
+              <tr><td>Descargas</td><td>Bajar todo lo generado en MP3/M4A, MP4, PDF, PPTX, PNG, CSV, JSON, Markdown, HTML</td><td>Usar material fuera de la web</td><td>Sí</td><td>Sí</td><td><code>notebooklm download quiz --format markdown ./quiz.md</code></td><td>Las URL de descarga caducan</td></tr>
+              <tr><td>Compartir</td><td>Enlaces públicos y permisos de usuario</td><td>Colaborar</td><td>Sí</td><td>Sí</td><td><code>notebooklm share status</code></td><td>Compartir amplía el acceso: revisa antes de confirmar</td></tr>
+              <tr><td>Idioma de salida</td><td>Elegir el idioma de lo generado</td><td>Generar en español</td><td>Sí</td><td>Solo lectura (<code>server_info</code>)</td><td><code>notebooklm language list</code></td><td>Es un ajuste global de la cuenta</td></tr>
+              <tr><td>Perfiles</td><td>Varias cuentas de Google sin repetir el login</td><td>Separar trabajo y personal</td><td>Sí</td><td>Sí</td><td><code>notebooklm profile list</code></td><td>Cada perfil necesita su propia sesión</td></tr>
+              <tr><td>Consumo</td><td>Ver el uso de cómputo y cuándo se reinicia</td><td>Controlar cuotas</td><td>Sí</td><td>No figura</td><td><code>notebooklm usage</code></td><td>Es una estimación del servidor</td></tr>
+              <tr><td>Habilidad para agentes</td><td>Instalar una «skill» para Claude Code y otros agentes</td><td>Que el agente use la CLI en lenguaje natural</td><td>Sí</td><td>No aplica</td><td><code>notebooklm skill install</code></td><td>Fuera del alcance de este tutorial</td></tr>
+              <tr><td>Servidor REST</td><td>API web local para scripts</td><td>Automatizar sin lanzar la CLI cada vez</td><td>Sí (<code>notebooklm-server</code>)</td><td>No aplica</td><td>Ver <code>installation.md</code></td><td><strong>Experimental</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(0)">← Anterior: Inicio</button>
+        <button class="btn-primary" onclick="go(2)">Siguiente: Instalación y Entorno →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 2: INSTALACIÓN Y ENTORNO (SECCIONES 5, 6, 7 Y 8)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-2" data-t="Instalación y Entorno">
+      <div class="card">
+        <h2 class="section-title">5. Qué necesitamos</h2>
+        <h3>5.1. Imprescindibles</h3>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr><th>Requisito</th><th>Para qué</th><th>Cómo comprobar si ya lo tienes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Ordenador con Windows 10/11 (también macOS, Linux o WSL)</td><td>Es donde se instala</td><td>Ya lo tienes</td></tr>
+              <tr><td>Cuenta de Google con acceso a NotebookLM / Gemini Notebook</td><td>La herramienta actúa en tu cuenta</td><td>Abre <code>notebooklm.google.com</code> en tu navegador y comprueba que entras</td></tr>
+              <tr><td>Python 3.10 o superior</td><td>El programa está hecho en Python</td><td>En PowerShell: <code>python --version</code></td></tr>
+              <tr><td>Conexión a Internet</td><td>Para instalar y para hablar con Google</td><td>Abre cualquier web</td></tr>
+              <tr><td>Espacio libre</td><td>Unos 10 MB la instalación base y unos 170 MB el navegador que usa el inicio de sesión</td><td>Mira el espacio libre de tu disco</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.2. Recomendados, 5.3. Opcionales y 5.4. Dependientes del sistema</h3>
+        <ul>
+          <li><strong><code>uv</code> (Recomendado):</strong> Instala la CLI en un entorno aislado y la deja disponible en cualquier carpeta. También lo necesita la configuración MCP que escribe el propio proyecto (<code>uv --version</code>).</li>
+          <li><strong>Cuenta de Google de pruebas (Recomendado):</strong> Practicar sin arriesgar tu cuenta principal.</li>
+          <li><strong>Editor de texto (Bloc de notas o VS Code):</strong> Editar archivos de configuración.</li>
+          <li><strong>Opcionales:</strong> <code>pipx</code> (alternativa a <code>uv</code>), Firefox (ruta alternativa de login si Chromium falla en Windows), Git (solo para contribuir al código), Docker y túnel Cloudflare/Tailscale (solo publicación remota avanzada).</li>
+          <li><strong>Por sistema operativo:</strong> Windows puede bloquear Chromium por políticas de empresa/antivirus; macOS pide contraseña del llavero al extraer cookies de Chrome; Linux puede requerir <code>playwright install-deps chromium</code>; Claude Desktop es opcional para la parte MCP.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">6. Conceptos básicos antes de instalar</h2>
+        <ul>
+          <li><strong>Sistema operativo:</strong> Windows, macOS o Linux.</li>
+          <li><strong>Terminal:</strong> Ventana de texto donde escribes órdenes. En Windows se usa <strong>PowerShell</strong> (línea que termina en <code>&gt;</code>, llamada <em>prompt</em>).</li>
+          <li><strong>Carpeta y ruta:</strong> Dirección completa de un directorio (ej. <code>C:\Users\tunombre\Documents</code>). La terminal actúa sobre su carpeta de trabajo actual.</li>
+          <li><strong>Archivo y extensión:</strong> <code>.txt</code>, <code>.md</code>, <code>.pdf</code>, <code>.json</code>, <code>.csv</code>, <code>.mp4</code>, <code>.m4a</code>.</li>
+          <li><strong>Python, Paquete y Gestor de paquetes:</strong> Python es el lenguaje; <code>notebooklm-py</code> es un paquete publicado en PyPI; <code>uv</code> o <code>pipx</code> lo instalan en un entorno virtual aislado.</li>
+          <li><strong>Git y GitHub:</strong> Repositorio donde se aloja el código fuente.</li>
+          <li><strong>Variable de entorno:</strong> Ajuste con nombre como <code>NOTEBOOKLM_HOME</code>.</li>
+          <li><strong>JSON:</strong> Formato estricto de llaves <code>{}</code>, corchetes <code>[]</code> y comillas rectas <code>"</code>.</li>
+          <li><strong>Autenticación:</strong> Iniciar sesión en Google para que la herramienta actúe en tu cuenta.</li>
+        </ul>
+
+        <h3>6.1. Primeros pasos con PowerShell</h3>
+        <p><span class="ped-tag">DÓNDE</span> Menú Inicio de Windows → escribe <code>PowerShell</code> y pulsa Intro. Prueba estos comandos uno por uno:</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>PowerShell — Comandos básicos de navegación</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>pwd
+dir
+mkdir notebooklm-practicas
+cd notebooklm-practicas</pre>
+        </div>
+        <p><span class="ped-tag">COMPROBACIÓN</span> El prompt termina ahora en <code>notebooklm-practicas&gt;</code>. Usaremos esta carpeta para los ejercicios. En PowerShell puedes usar <code>/</code> o <code>\</code>.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">7. Instalación de herramientas necesarias</h2>
+        <h3>7.1. Comprobar si Python está instalado</h3>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>PowerShell — Verificar Python</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>python --version
+py --version</pre>
+        </div>
+        <p><span class="ped-tag">RESULTADO ESPERADO (ilustrativo)</span> Una línea como <code>Python 3.12.4</code>. Necesitas <strong>3.10 o superior</strong>.</p>
+
+        <h3>7.2. Instalar Python (Windows, macOS y Linux)</h3>
+        <p>En Windows, descarga el instalador oficial y acepta añadir Python al PATH (<code>%LocalAppData%\Python\bin</code>). Cierra PowerShell y ábrelo de nuevo para comprobar.</p>
+        <div class="ext-link-box">
+          <span class="ext-link-url">https://www.python.org/downloads/</span>
+          <div class="ext-link-actions">
+            <a href="https://www.python.org/downloads/" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a>
+          </div>
+        </div>
+        <div class="ext-link-box">
+          <span class="ext-link-url">https://docs.python.org/3/using/windows.html</span>
+          <div class="ext-link-actions">
+            <a href="https://docs.python.org/3/using/windows.html" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a>
+          </div>
+        </div>
+        <p><strong>macOS y Linux:</strong> Compruébalo con <code>python3 --version</code>. En macOS y Debian/Ubuntu, <code>pip</code> directo sobre el Python del sistema puede dar el error <code>externally-managed-environment</code>; por eso usamos <code>uv tool</code>.</p>
+
+        <h3>7.3. Instalar uv</h3>
+        <p><span class="ped-tag">QUÉ VAMOS A HACER</span> Instalar <code>uv</code> en Windows mediante <code>winget</code> (opción recomendada) o script oficial alternativo:</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Windows (Recomendado con winget)</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>winget install astral-sh.uv</pre>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Windows (Alternativa PowerShell)</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>powershell -c "irm https://astral.sh/uv/install.ps1 | iex"</pre>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>macOS / Linux</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>brew install uv
+curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+        </div>
+        <p>Cierra y abre PowerShell y verifica con <code>uv --version</code>. Documentación oficial de instalación de <code>uv</code>:</p>
+        <div class="ext-link-box">
+          <span class="ext-link-url">https://docs.astral.sh/uv/getting-started/installation/</span>
+          <div class="ext-link-actions">
+            <a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a>
+          </div>
+        </div>
+
+        <h3>7.4. Otras formas de instalar y 7.5. Qué son los «extras» entre corchetes</h3>
+        <p><strong>No mezcles métodos</strong> en el mismo ordenador (<code>uv tool</code> vs <code>pip</code>). Los extras opcionales de <code>notebooklm-py[browser,mcp]</code> son:</p>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Extra</th><th>Qué añade</th><th>Cuándo lo necesitas</th></tr></thead>
+            <tbody>
+              <tr><td><code>browser</code></td><td>Playwright (control de un navegador)</td><td>Para <code>notebooklm login</code> interactivo</td></tr>
+              <tr><td><code>mcp</code></td><td>El servidor MCP</td><td>Para <code>notebooklm-mcp</code></td></tr>
+              <tr><td><code>cookies</code></td><td>Extracción de cookies de tu navegador</td><td>Solo para <code>login --browser-cookies</code></td></tr>
+              <tr><td><code>markdown</code></td><td>Conversión a Markdown</td><td>Solo para <code>source fulltext -f markdown</code></td></tr>
+              <tr><td><code>headless</code></td><td>Autenticación sin navegador mediante token maestro</td><td>Servidores y CI (avanzado)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">8. Primera instalación práctica</h2>
+        <p><span class="ped-tag">QUÉ VAMOS A HACER</span> Instalar <code>notebooklm-py</code> con soporte de inicio de sesión y MCP en un entorno aislado.</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>PowerShell — Instalar notebooklm-py</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>uv tool install "notebooklm-py[browser,mcp]"</pre>
+        </div>
+        <p><span class="ped-tag">COMPROBACIÓN</span> Verifica la versión (0.8.7) y la lista de comandos:</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>PowerShell — Comprobar instalación</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm --version
+notebooklm --help</pre>
+        </div>
+        <p>Si ya existe una instalación anterior y deseas actualizar o reinstalar con otros extras:</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Actualizar o reinstalar con --force</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>uv tool upgrade notebooklm-py
+uv tool install --force "notebooklm-py[browser,mcp]"</pre>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(1)">← Anterior: Fundamentos y MCP</button>
+        <button class="btn-primary" onclick="go(3)">Siguiente: Acceso y Uso CLI →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 3: ACCESO Y USO CLI (SECCIONES 9, 10, 11, 12, 13, 14 Y 15)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-3" data-t="Acceso y Uso CLI">
+      <div class="card">
+        <h2 class="section-title">9. Autenticación y acceso a NotebookLM</h2>
+        <p><code>notebooklm-py</code> no te pide la contraseña de Google: abre un navegador, tú inicias sesión y guarda las <strong>cookies</strong> en <code>.notebooklm\profiles\default\storage_state.json</code>. Según la documentación de seguridad, ese archivo <strong>equivale a tu cuenta</strong>.</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>PowerShell — Iniciar sesión y comprobar</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm login
+notebooklm status --paths
+notebooklm auth check --test
+notebooklm auth check --test --json</pre>
+        </div>
+        <div class="alert-box">
+          <strong>IMPORTANTE:</strong> En el primer <code>notebooklm login</code> descarga Chromium (unos 170 MB, tarda 30-90 s sin barra de progreso) y tienes 5 minutos para completar el acceso. Además, <code>notebooklm status</code> <strong>no</strong> comprueba la autenticación: usa siempre <code>notebooklm auth check --test</code>. Para cerrar sesión: <code>notebooklm auth logout</code>.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">10. Primer contacto y 11. Aprender la CLI</h2>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Listar notebooks y pedir ayuda</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm list
+notebooklm list --json
+notebooklm source --help
+notebooklm generate --help</pre>
+        </div>
+        <p><strong>Anatomía de un comando:</strong> <code>notebooklm -p trabajo source add "https://ejemplo.com" --title "Mi página"</code> (Programa + Opción global + Comando + Argumento + Opción). Usa siempre comillas rectas <code>"</code> y sustituye los marcadores <code>&lt;id&gt;</code> quitando los símbolos <code>&lt; &gt;</code>.</p>
+        <p><strong>Códigos de salida:</strong> <code>0</code> éxito, <code>1</code> error de uso/aplicación, <code>2</code> error del sistema, <code>130</code> interrupción con Ctrl+C.</p>
+
+        <h3>Tabla completa de comandos verificados</h3>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr><th>Comando</th><th>Función</th><th>Ejemplo</th><th>Resultado esperado</th><th>Precauciones</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>login</code></td><td>Iniciar sesión mediante navegador</td><td><code>notebooklm login</code></td><td>Sesión guardada</td><td>Guarda credenciales sensibles</td></tr>
+              <tr><td><code>auth check --test</code></td><td>Diagnosticar y probar la sesión</td><td><code>notebooklm auth check --test</code></td><td>Comprobaciones en verde</td><td>Hace una petición de red</td></tr>
+              <tr><td><code>auth logout</code> ⚠</td><td>Borrar cookies guardadas</td><td><code>notebooklm auth logout</code></td><td>Sesión cerrada localmente</td><td>Tendrás que iniciar sesión otra vez</td></tr>
+              <tr><td><code>list</code></td><td>Listar notebooks</td><td><code>notebooklm list</code></td><td>Tabla de notebooks</td><td>Ninguna</td></tr>
+              <tr><td><code>create &lt;título&gt;</code></td><td>Crear notebook</td><td><code>notebooklm create "Mi primer notebook"</code></td><td>Notebook nuevo</td><td>Cuenta para tu límite de notebooks</td></tr>
+              <tr><td><code>create &lt;título&gt; --use</code></td><td>Crear y seleccionar</td><td><code>notebooklm create "Prueba" --use</code></td><td>Notebook activo</td><td>Cambia el contexto</td></tr>
+              <tr><td><code>use &lt;id&gt;</code></td><td>Seleccionar notebook activo</td><td><code>notebooklm use abc123</code></td><td>Contexto cambiado</td><td>Acepta IDs parciales</td></tr>
+              <tr><td><code>status</code></td><td>Ver notebook activo</td><td><code>notebooklm status</code></td><td>Notebook y conversación actuales</td><td>No comprueba autenticación</td></tr>
+              <tr><td><code>rename &lt;título&gt;</code></td><td>Renombrar el notebook activo</td><td><code>notebooklm rename "Nuevo título"</code></td><td>Título cambiado</td><td>Afecta al notebook activo</td></tr>
+              <tr><td><code>summary</code></td><td>Resumen generado por IA</td><td><code>notebooklm summary</code></td><td>Texto de resumen</td><td>Necesita fuentes</td></tr>
+              <tr><td><code>delete -n &lt;id&gt;</code> ⚠</td><td>Borrar notebook</td><td><code>notebooklm delete -n abc123</code></td><td>Pide confirmación</td><td>Irreversible; <code>-y</code> omite confirmación</td></tr>
+              <tr><td><code>source add &lt;contenido&gt;</code></td><td>Añadir URL, archivo o texto</td><td><code>notebooklm source add "https://es.wikipedia.org/wiki/Python"</code></td><td>Fuente añadida</td><td>Respeta tipos admitidos</td></tr>
+              <tr><td><code>source list</code></td><td>Listar fuentes y su estado</td><td><code>notebooklm source list</code></td><td>Tabla de fuentes</td><td>Ninguna</td></tr>
+              <tr><td><code>source wait &lt;id&gt;</code></td><td>Esperar a que se procese</td><td><code>notebooklm source wait src123</code></td><td>Fuente lista</td><td>Puede tardar</td></tr>
+              <tr><td><code>source fulltext &lt;id&gt;</code></td><td>Texto indexado de una fuente</td><td><code>notebooklm source fulltext src123 -o texto.txt</code></td><td>Archivo de texto</td><td>No sobrescribe; renombra si existe</td></tr>
+              <tr><td><code>source delete &lt;id&gt;</code> ⚠</td><td>Borrar fuente</td><td><code>notebooklm source delete src123 -y</code></td><td>Fuente borrada</td><td><code>-y</code> omite confirmación</td></tr>
+              <tr><td><code>ask &lt;pregunta&gt;</code></td><td>Preguntar a tus fuentes</td><td><code>notebooklm ask "¿De qué trata?"</code></td><td>Respuesta con citas</td><td>Continúa la última conversación</td></tr>
+              <tr><td><code>generate &lt;tipo&gt;</code></td><td>Generar material</td><td><code>notebooklm generate quiz</code></td><td>Tarea iniciada</td><td>Consume cuota</td></tr>
+              <tr><td><code>artifact list</code></td><td>Listar lo generado</td><td><code>notebooklm artifact list</code></td><td>Tabla de artefactos</td><td>Ninguna</td></tr>
+              <tr><td><code>download &lt;tipo&gt; [ruta]</code></td><td>Descargar lo generado</td><td><code>notebooklm download quiz ./quiz.json</code></td><td>Archivo descargado</td><td>Si el nombre existe, renombra</td></tr>
+              <tr><td><code>note list</code> / <code>note create</code></td><td>Gestionar notas</td><td><code>notebooklm note list</code></td><td>Lista de notas</td><td>Ninguna</td></tr>
+              <tr><td><code>language list</code> / <code>set</code></td><td>Idioma de salida</td><td><code>notebooklm language list</code></td><td>Códigos de idioma</td><td><code>set</code> es global para toda la cuenta</td></tr>
+              <tr><td><code>usage</code></td><td>Consumo y reinicio de cuotas</td><td><code>notebooklm usage</code></td><td>Porcentajes y fechas</td><td>Estimación del servidor</td></tr>
+              <tr><td><code>doctor</code></td><td>Comprobar el entorno</td><td><code>notebooklm doctor</code></td><td>Diagnóstico</td><td><code>doctor --fix</code> aplica arreglos</td></tr>
+              <tr><td><code>metadata</code></td><td>Exportar metadatos y fuentes</td><td><code>notebooklm metadata --json</code></td><td>JSON</td><td>Ninguna</td></tr>
+              <tr><td><code>mcp install &lt;cliente&gt;</code></td><td>Configurar un cliente MCP</td><td><code>notebooklm mcp install claude-desktop</code></td><td>Config escrita</td><td>Edita archivo de tu cliente</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">12. Notebooks, 13. Fuentes y 14. Consultar con citas</h2>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Gestión completa de Notebooks y Fuentes</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm create "Mi primer notebook" --use
+notebooklm rename "Mi primer notebook (renombrado)"
+notebooklm copy "Copia de prueba"
+notebooklm source add "https://es.wikipedia.org/wiki/Python"
+notebooklm source add ./notas.txt
+"El proyecto empieza en enero y termina en junio." | notebooklm source add - --type text --title "Apunte rápido"
+notebooklm source list
+notebooklm source fulltext &lt;id_de_la_fuente&gt; -o texto-fuente.txt</pre>
+        </div>
+        <p><strong>Limitaciones documentadas de fuentes:</strong> Archivos <code>.html</code>/<code>.xhtml</code> rechazados; archivos de &gt;20 MB pueden agotar tiempo; webs anti-bots o con JS obligatorio pueden entrar vacías; fuentes fantasma deben verificarse con <code>source list</code>.</p>
+
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Consultas, Citas, Notas e Historial</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm ask "¿De qué trata esta fuente? Responde en tres frases."
+notebooklm ask "Dame un ejemplo concreto de lo anterior."
+notebooklm ask "¿Cuáles son los temas clave?" --json
+notebooklm ask "Resume esto" -s &lt;id_fuente_1&gt; -s &lt;id_fuente_2&gt;
+notebooklm ask "Resume los puntos clave" --save-as-note --note-title "Puntos clave"
+notebooklm history
+notebooklm history --save -t "Conversación"
+notebooklm configure --mode learning-guide
+notebooklm suggest-prompts</pre>
+        </div>
+        <p><strong>IMPORTANTE:</strong> <code>notebooklm ask --new "Empecemos de cero"</code> borra de forma permanente la conversación actual en el servidor. Además, solo <code>-s</code> restringe realmente las fuentes consultadas.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">15. Otras funciones útiles (Studio, Investigación y API Python)</h2>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Tipo Studio</th><th>Comando de generación</th><th>Comando de descarga</th></tr></thead>
+            <tbody>
+              <tr><td>Audio (podcast)</td><td><code>notebooklm generate audio "hazlo ameno" --wait</code></td><td><code>notebooklm download audio ./podcast.m4a</code></td></tr>
+              <tr><td>Vídeo</td><td><code>notebooklm generate video --style whiteboard --wait</code></td><td><code>notebooklm download video ./resumen.mp4</code></td></tr>
+              <tr><td>Presentación</td><td><code>notebooklm generate slide-deck</code></td><td><code>notebooklm download slide-deck --format pptx ./diapositivas.pptx</code></td></tr>
+              <tr><td>Infografía</td><td><code>notebooklm generate infographic --orientation portrait</code></td><td><code>notebooklm download infographic ./infografia.png</code></td></tr>
+              <tr><td>Cuestionario</td><td><code>notebooklm generate quiz --difficulty hard</code></td><td><code>notebooklm download quiz --format markdown ./cuestionario.md</code></td></tr>
+              <tr><td>Tarjetas</td><td><code>notebooklm generate flashcards --quantity more</code></td><td><code>notebooklm download flashcards --format json ./tarjetas.json</code></td></tr>
+              <tr><td>Informe</td><td><code>notebooklm generate report --format study-guide</code></td><td><code>notebooklm download report ./informe.md</code></td></tr>
+              <tr><td>Tabla de datos</td><td><code>notebooklm generate data-table "compara los conceptos clave"</code></td><td><code>notebooklm download data-table ./tabla.csv</code></td></tr>
+              <tr><td>Mapa mental</td><td><code>notebooklm generate mind-map</code></td><td><code>notebooklm download mind-map ./mapa.json</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Tiempos por defecto con <code>--wait</code>:</strong> 1.200 s audio, 1.800 s vídeo, 3.600 s vídeo cinematográfico y 300 s resto. Investigación automática: <code>notebooklm source add-research "historia del transistor" --mode fast --import-all</code>. Compartir: <code>notebooklm share status</code>.</p>
+
+        <h3>15.4. API de Python (opcional)</h3>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Entorno aislado e instalación para Python</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install notebooklm-py</pre>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>prueba.py — Uso asíncrono de NotebookLMClient</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>import asyncio
+from notebooklm import NotebookLMClient
+
+
+async def main():
+    async with NotebookLMClient.from_storage() as client:
+        nb = await client.notebooks.create("Prueba desde Python")
+        await client.sources.add_url(nb.id, "https://example.com", wait=True)
+        result = await client.chat.ask(nb.id, "Resume esto en una frase")
+        print(result.answer)
+
+
+asyncio.run(main())</pre>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(2)">← Anterior: Instalación y Entorno</button>
+        <button class="btn-primary" onclick="go(4)">Siguiente: Conexión MCP →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 4: CONEXIÓN MCP (SECCIONES 16, 17, 18, 19 Y 20)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-4" data-t="Conexión MCP">
+      <div class="card">
+        <h2 class="section-title">16. Preparación y 17. Configurar notebooklm-py como servidor MCP</h2>
+        <p>El servidor MCP reutiliza la sesión guardada por <code>notebooklm login</code>. Descarga Claude Desktop desde:</p>
+        <div class="ext-link-box">
+          <span class="ext-link-url">https://claude.com/download</span>
+          <div class="ext-link-actions">
+            <a href="https://claude.com/download" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a>
+          </div>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Configuración automática para Claude Desktop</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm mcp install claude-desktop</pre>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Bloque JSON estándar en claude_desktop_config.json</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>{
+  "mcpServers": {
+    "notebooklm": {
+      "command": "uvx",
+      "args": ["--from", "notebooklm-py[mcp]", "notebooklm-mcp"]
+    }
+  }
+}</pre>
+        </div>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Variante segura de solo lectura (--read-only)</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>{
+  "mcpServers": {
+    "notebooklm": {
+      "command": "uvx",
+      "args": ["--from", "notebooklm-py[mcp]", "notebooklm-mcp", "--read-only"]
+    }
+  }
+}</pre>
+        </div>
+        <p><strong>Rutas del archivo de configuración:</strong> En Claude Desktop ve a <em>Settings → Developer → Edit Config</em>. En Windows suele estar en <code>%APPDATA%\Claude\claude_desktop_config.json</code> (o en <code>%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude_desktop_config.json</code> si es MSIX). En macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Tras guardar, <strong>cierra Claude Desktop por completo</strong> desde la bandeja del sistema y ábrelo de nuevo.</p>
+        <p><strong>Alternativa de un clic (<code>.mcpb</code>):</strong> Disponible en las releases estables:</p>
+        <div class="ext-link-box">
+          <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/releases/latest</span>
+          <div class="ext-link-actions">
+            <a href="https://github.com/teng-lin/notebooklm-py/releases/latest" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">18. Conectar cliente MCP y las 39 herramientas</h2>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Grupo</th><th>Herramientas MCP expuestas (39 en total)</th></tr></thead>
+            <tbody>
+              <tr><td>Notebooks</td><td><code>notebook_list</code>, <code>notebook_create</code>, <code>notebook_describe</code>, <code>notebook_rename</code>, <code>notebook_delete</code></td></tr>
+              <tr><td>Fuentes</td><td><code>source_list</code>, <code>source_read</code>, <code>source_search</code>, <code>source_rename</code>, <code>source_delete</code>, <code>source_wait</code>, <code>source_add</code>, <code>source_add_drive_file</code>, <code>source_list_play_books</code>, <code>source_add_play_book</code>, <code>await_upload</code></td></tr>
+              <tr><td>Chat</td><td><code>chat_ask</code>, <code>chat_start</code>, <code>chat_status</code>, <code>chat_cancel</code>, <code>chat_configure</code>, <code>suggest_prompts</code></td></tr>
+              <tr><td>Notas</td><td><code>note_save</code></td></tr>
+              <tr><td>Estudio (Studio)</td><td><code>studio_list</code>, <code>studio_generate</code>, <code>studio_status</code>, <code>studio_download</code>, <code>studio_rename</code>, <code>studio_retry</code>, <code>studio_delete</code></td></tr>
+              <tr><td>Investigación</td><td><code>research_start</code>, <code>research_status</code>, <code>research_import</code>, <code>research_cancel</code></td></tr>
+              <tr><td>Compartir</td><td><code>share_status</code>, <code>share_set_access</code>, <code>share_set_user</code>, <code>share_remove_user</code></td></tr>
+              <tr><td>Servidor</td><td><code>server_info</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Comparativa de otros clientes MCP documentados</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Cliente</th><th>Comando</th><th>Archivo</th><th>Observación</th></tr></thead>
+            <tbody>
+              <tr><td>Claude Desktop</td><td><code>notebooklm mcp install claude-desktop</code></td><td><code>claude_desktop_config.json</code></td><td>Camino principal de este tutorial</td></tr>
+              <tr><td>Claude Code</td><td><code>notebooklm mcp install claude-code</code></td><td><code>~/.claude.json</code></td><td>Pensado para terminal</td></tr>
+              <tr><td>Cursor</td><td><code>notebooklm mcp install cursor</code></td><td><code>~/.cursor/mcp.json</code></td><td>Editor de código</td></tr>
+              <tr><td>Windsurf</td><td><code>notebooklm mcp install windsurf</code></td><td><code>~/.codeium/windsurf/mcp_config.json</code></td><td>Editor de código</td></tr>
+              <tr><td>claude.ai / ChatGPT</td><td>Conector remoto autoalojado</td><td>No aplica</td><td>Requiere Docker, túnel Cloudflare/Tailscale y contraseña. No recomendado para empezar</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">19. Primera práctica MCP y 20. Qué puede hacer el cliente MCP y qué no</h2>
+        <p>Abre una conversación nueva en Claude Desktop y escribe este prompt exacto:</p>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Prompt Práctica MCP — Claude Desktop</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>Usa NotebookLM. Crea un notebook llamado "Prueba MCP". Añade como fuente la página https://es.wikipedia.org/wiki/Python y espera a que termine de procesarse. Después pregúntale de qué trata la fuente y dame la respuesta en tres frases, indicando de qué parte sale cada afirmación.</pre>
+        </div>
+        <h3>Reglas y límites de las 4 capas MCP</h3>
+        <ul>
+          <li><strong>Archivos locales:</strong> En transporte <code>stdio</code>, añadir archivos por ruta local con <code>source_add</code> está desactivado salvo que definas <code>NOTEBOOKLM_MCP_ALLOWED_ROOTS</code> con una carpeta concreta (no vale tu carpeta de usuario).</li>
+          <li><strong>Confirmación en dos pasos:</strong> Herramientas destructivas (<code>notebook_delete</code>, <code>source_delete</code>, <code>studio_delete</code>, <code>share_remove_user</code>) y ampliaciones de acceso devuelven primero una vista previa (<code>needs_confirmation</code>) y exigen repetir con <code>confirm=true</code>.</li>
+          <li><strong>Trabajos largos:</strong> <code>studio_generate</code> devuelve una tarea que se consulta con <code>studio_status</code> y luego se baja con <code>studio_download</code>.</li>
+          <li><strong>Caché en clientes web:</strong> Si tras actualizar desaparece una herramienta en claude.ai o ChatGPT, elimina y vuelve a añadir el conector.</li>
+        </ul>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(3)">← Anterior: Acceso y Uso CLI</button>
+        <button class="btn-primary" onclick="go(5)">Siguiente: 10 Proyectos →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 5: 10 PROYECTOS (7 DEL DOCUMENTO BASE + 3 COMPLEMENTARIOS DOCUMENTADOS)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-5" data-t="10 Proyectos">
+      <div class="card">
+        <h2 class="section-title">Aprender Haciendo: 10 Proyectos Guiados</h2>
+        <p>Los proyectos 1 a 7 reproducen fielmente los proyectos guiados del documento base, seguidos de 3 proyectos adicionales construidos exclusivamente con comandos verificados en el manual (perfiles múltiples, exportación de metadatos y uso de API Python).</p>
+
+        <details class="project-item" open>
+          <summary>Proyecto 1. Mi primer notebook de prueba (Nivel: Muy fácil)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Crear un notebook con una fuente web y obtener un resumen con citas.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 1</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm create "Proyecto 1" --use
+notebooklm source add "https://es.wikipedia.org/wiki/Inteligencia_artificial"
+notebooklm source list
+notebooklm ask "Resume en cinco puntos lo esencial de esta fuente"
+notebooklm summary</pre>
+            </div>
+            <p><strong>Comprobación:</strong> Fuente en estado <code>ready</code> y citas <code>[N]</code> verificables con <code>notebooklm source fulltext &lt;id&gt; -o texto.txt</code>.</p>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 2. Incorporar y organizar fuentes (Nivel: Fácil)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Un notebook con tres tipos de fuente (web, archivo <code>apuntes.txt</code> en UTF-8, texto por tubería), renombradas y auditadas con <code>source clean --dry-run</code>.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 2</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm create "Proyecto 2" --use
+notebooklm source add "https://es.wikipedia.org/wiki/Python"
+notebooklm source add ./apuntes.txt
+"esto es una prueba" | notebooklm source add - --type text --title "Nota sin acentos"
+notebooklm source list
+notebooklm source rename &lt;id_de_la_fuente&gt; "Apuntes de clase"
+notebooklm source clean --dry-run</pre>
+            </div>
+            <p><strong>Variación:</strong> <code>notebooklm label generate</code> y <code>notebooklm label list</code>. Nunca ejecutes <code>source clean</code> sin <code>--dry-run</code> antes.</p>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 3. Consultar varias fuentes con citas (Nivel: Fácil a medio)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Comparar dos fuentes filtrando por ID (<code>-s</code>), guardar conclusiones como nota y cambiar modo a guía de aprendizaje.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 3</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm ask "¿En qué se parecen y en qué se diferencian las fuentes?"
+notebooklm ask "Resume esta fuente" -s &lt;id_fuente_A&gt;
+notebooklm ask "Resume esta fuente" -s &lt;id_fuente_B&gt;
+notebooklm ask "Haz una tabla comparativa de ambas" --save-as-note --note-title "Comparativa"
+notebooklm configure --mode learning-guide
+notebooklm note list</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 4. Material de estudio completo (Nivel: Medio)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Generar y descargar cuestionario, tarjetas de estudio, guía de estudio en español y mapa mental.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 4</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>mkdir material
+notebooklm usage
+notebooklm generate quiz --difficulty easy --quantity fewer --wait
+notebooklm generate flashcards --wait
+notebooklm generate report --format study-guide --language es --wait
+notebooklm generate mind-map
+notebooklm artifact list
+notebooklm download quiz --format markdown ./material/cuestionario.md
+notebooklm download flashcards --format json ./material/tarjetas.json
+notebooklm download report ./material/guia-estudio.md
+notebooklm download mind-map ./material/mapa.json</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 5. Automatizar una tarea repetitiva (Nivel: Medio a difícil)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Leer una lista de URL desde <code>urls.txt</code>, cargarlas con pausas anti-rate-limit y descargar un boletín.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Bloque 1 (Crear y cargar) + Bloque 2 (Generar y descargar)</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm create "Boletín automático" --use
+$urls = Get-Content ./urls.txt | Where-Object { $_.Trim() -ne "" }
+foreach ($u in $urls) { notebooklm source add $u; Start-Sleep -Seconds 2 }
+notebooklm source list
+
+notebooklm generate report --format briefing-doc --wait
+notebooklm download report ./boletin.md</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 6. NotebookLM desde Claude Desktop (Nivel: Medio)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Orquestar creación, ingesta, tabla comparativa y cuestionario conversando con Claude Desktop por MCP.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Prompts secuenciales Proyecto 6</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>Crea un notebook en NotebookLM llamado "Proyecto 6" y añade estas dos fuentes: https://es.wikipedia.org/wiki/Python y https://es.wikipedia.org/wiki/JavaScript. Espera a que estén procesadas y dime cuántas están listas.
+
+Pregúntale al notebook en qué se diferencian las dos fuentes y dame la respuesta en una tabla, con citas.
+
+Genera un cuestionario de dificultad media con ese notebook. Avísame cuando esté listo y dime su estado.</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 7. Un flujo personal combinado: «Mi dossier semanal» (Nivel: Avanzado)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Investigar un tema en la web, guardar conclusiones en nota y exportar informe y tarjetas en carpeta fechada.</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 7</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>mkdir dossier-2026-12-12
+notebooklm create "Dossier energía solar" --use
+notebooklm source add-research "energía solar doméstica en España" --mode fast --import-all
+notebooklm source list
+notebooklm ask "¿Cuáles son las tres conclusiones principales y qué dudas quedan abiertas?" --save-as-note --note-title "Conclusiones"
+notebooklm generate report --format briefing-doc --language es --wait
+notebooklm download report ./dossier-2026-12-12/informe.md
+notebooklm generate flashcards --quantity standard --wait
+notebooklm download flashcards --format markdown ./dossier-2026-12-12/tarjetas.md</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 8. Gestión multi-cuenta con Perfiles aislados (Nivel: Intermedio)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Separar una cuenta de Google personal de una cuenta de trabajo sin mezclar credenciales ni notebooks (documentado en secciones 4, 11 y 22).</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 8</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm profile create trabajo
+notebooklm -p trabajo login
+notebooklm -p trabajo auth check --test
+notebooklm -p trabajo list
+notebooklm profile list</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 9. Auditoría y Respaldo de Metadatos y Artefactos (Nivel: Intermedio)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Exportar la estructura JSON de metadatos y descargar en bloque todos los artefactos generados para conservar copia local (secciones 11 y 22.6).</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Comandos Proyecto 9</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>notebooklm metadata --json > respaldo-metadatos.json
+notebooklm artifact list
+notebooklm download quiz --all ./respaldo-quizzes
+notebooklm download report --all ./respaldo-informes</pre>
+            </div>
+          </div>
+        </details>
+
+        <details class="project-item">
+          <summary>Proyecto 10. Pipeline Programático Asíncrono en Python (Nivel: Avanzado)</summary>
+          <div class="project-body">
+            <p><strong>Objetivo:</strong> Ejecutar un flujo automatizado desde Python reutilizando la sesión de <code>notebooklm login</code> mediante <code>NotebookLMClient.from_storage()</code> (sección 15.4).</p>
+            <div class="code-block-wrapper">
+              <div class="code-block-header"><span>Ejecución en entorno virtual Python</span><button class="copy-btn" data-copy>COPIAR</button></div>
+              <pre>.\.venv\Scripts\python.exe prueba.py</pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(4)">← Anterior: Conexión MCP</button>
+        <button class="btn-primary" onclick="go(6)">Siguiente: 10 Casos Prácticos →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 6: 10 CASOS PRÁCTICOS
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-6" data-t="10 Casos Prácticos">
+      <div class="card">
+        <h2 class="section-title">10 Casos Prácticos Reales de Uso</h2>
+        <p>Escenarios reales extraídos directamente de las capacidades y flujos documentados en el tutorial:</p>
+
+        <div class="card">
+          <h4>Caso 1: Carga masiva de bibliografía de tesis o investigación</h4>
+          <p><strong>Situación:</strong> Tienes 30 artículos web o PDFs y necesitas centralizarlos sin hacer 30 clics manuales.</p>
+          <p><strong>Solución CLI:</strong> Crear un notebook (<code>notebooklm create "Tesis" --use</code>) e iterar sobre un listado de URLs o PDFs con pausas de 2 segundos entre cada <code>source add</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 2: Generación de podcasts de repaso en formato .m4a</h4>
+          <p><strong>Situación:</strong> Quieres escuchar un resumen hablado de tus apuntes mientras caminas o viajas.</p>
+          <p><strong>Solución CLI:</strong> Ejecutar <code>notebooklm generate audio "hazlo ameno" --wait</code> y descargarlo con <code>notebooklm download audio ./podcast.m4a</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 3: Exportación de cuestionarios y tarjetas de estudio a Markdown o JSON</h4>
+          <p><strong>Situación:</strong> Necesitas integrar preguntas de autoevaluación en tus apuntes Markdown o en una app de flashcards.</p>
+          <p><strong>Solución CLI:</strong> <code>notebooklm download quiz --format markdown ./cuestionario.md</code> y <code>notebooklm download flashcards --format json ./tarjetas.json</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 4: Verificación anti-bloqueo de páginas web indexadas</h4>
+          <p><strong>Situación:</strong> Añadiste una URL de noticias y sospechas que el sitio bloqueó al lector automático con un aviso de cookies o muro de pago.</p>
+          <p><strong>Solución CLI:</strong> Extraer el texto real ingerido mediante <code>notebooklm source fulltext &lt;id&gt; -o texto-fuente.txt</code> para inspeccionar qué leyó realmente Google.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 5: Auditoría estricta por fuente específica sin contaminación cruzada</h4>
+          <p><strong>Situación:</strong> Tienes 10 documentos en un cuaderno, pero deseas que la IA responda exclusivamente basándose en dos informes concretos.</p>
+          <p><strong>Solución CLI:</strong> Usar el filtro estricto <code>notebooklm ask "Resume esto" -s &lt;id_1&gt; -s &lt;id_2&gt;</code> en lugar de instrucciones ambiguas en el prompt.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 6: Investigación exploratoria rápida sobre un tema nuevo</h4>
+          <p><strong>Situación:</strong> Necesitas reunir fuentes iniciales sobre un tema como la historia del transistor o energías renovables.</p>
+          <p><strong>Solución CLI:</strong> <code>notebooklm source add-research "historia del transistor" --mode fast --import-all</code> y posterior revisión con <code>source list</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 7: Conversación natural sobre tus cuadernos dentro de Claude Desktop</h4>
+          <p><strong>Situación:</strong> Estás trabajando en Claude Desktop y quieres que consulte tu documentación privada de NotebookLM como memoria externa.</p>
+          <p><strong>Solución MCP:</strong> Configurar <code>notebooklm-mcp</code> y pedirle a Claude en lenguaje natural que liste cuadernos (<code>notebook_list</code>) y haga preguntas con citas (<code>chat_ask</code>).</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 8: Modo seguro de solo lectura para equipos o pruebas iniciales MCP</h4>
+          <p><strong>Situación:</strong> Quieres conectar un asistente de IA a tus cuadernos sin riesgo de que borre fuentes o modifique permisos de uso compartido.</p>
+          <p><strong>Solución MCP:</strong> Añadir el flag <code>--read-only</code> en <code>claude_desktop_config.json</code> para registrar únicamente herramientas de consulta.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 9: Generación de presentaciones PowerPoint (.pptx) y tablas CSV</h4>
+          <p><strong>Situación:</strong> Necesitas llevar los hallazgos de tus fuentes a una presentación editable o a una hoja de cálculo de Excel.</p>
+          <p><strong>Solución CLI:</strong> <code>notebooklm download slide-deck --format pptx ./diapositivas.pptx</code> y <code>notebooklm download data-table ./tabla.csv</code>.</p>
+        </div>
+
+        <div class="card">
+          <h4>Caso 10: Control preventivo de cuotas y consumo de cómputo</h4>
+          <p><strong>Situación:</strong> Vas a lanzar varias generaciones pesadas (vídeo o audio) y quieres evitar bloqueos por límite de uso.</p>
+          <p><strong>Solución CLI:</strong> Consultar previamente <code>notebooklm usage</code> para revisar porcentajes consumidos y fechas de reinicio.</p>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(5)">← Anterior: 10 Proyectos</button>
+        <button class="btn-primary" onclick="go(7)">Siguiente: Prompts →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 7: PROMPTS (TODOS LOS PROMPTS DEL TUTORIAL REUNIDOS CON DESCRIPCIÓN)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-7" data-t="Prompts">
+      <div class="card">
+        <h2 class="section-title">Biblioteca Completa de Prompts del Tutorial</h2>
+        <p>Aquí tienes reunidos <strong>todos los prompts</strong> que aparecen a lo largo del tutorial (tanto para comandos <code>notebooklm ask</code> / <code>generate</code> en CLI como para lenguaje natural en Claude Desktop por MCP), indicando exactamente dónde se emplean y con botón de copia directa.</p>
+
+        <div class="card">
+          <h4>1. Consulta inicial de temas clave (Sección 4 — Tabla de funciones)</h4>
+          <p><strong>Dónde se emplea:</strong> En la CLI con <code>notebooklm ask</code> para extraer los ejes temáticos principales de un notebook.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt CLI</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>¿Cuáles son los temas clave?</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>2. Síntesis rápida en tres frases (Sección 14 — Paso 1 de consulta)</h4>
+          <p><strong>Dónde se emplea:</strong> En <code>notebooklm ask</code> para obtener una visión concisa y acotada con citas numeradas <code>[1]</code>.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt CLI</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>¿De qué trata esta fuente? Responde en tres frases.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>3. Pregunta de seguimiento contextual (Sección 14 — Paso 2)</h4>
+          <p><strong>Dónde se emplea:</strong> En <code>notebooklm ask</code> aprovechando que la CLI mantiene el hilo de la última conversación.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt CLI</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Dame un ejemplo concreto de lo anterior.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>4. Resumen filtrado y guardado como nota (Sección 14 — Pasos 4 y 5)</h4>
+          <p><strong>Dónde se emplea:</strong> Con <code>-s</code> para limitar a fuentes concretas y <code>--save-as-note</code> para fijar el resultado en el panel de notas.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt CLI</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Resume los puntos clave</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>5. Instrucciones de generación de Studio: Audio y Tabla de datos (Sección 15.1)</h4>
+          <p><strong>Dónde se emplea:</strong> Como guía de estilo en <code>notebooklm generate audio</code> y <code>notebooklm generate data-table</code>.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompts Studio CLI</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>hazlo ameno
+compara los conceptos clave</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>6. Verificación inicial de herramientas en Claude Desktop (Sección 18.1 y 18.3)</h4>
+          <p><strong>Dónde se emplea:</strong> En el chat de Claude Desktop tras instalar <code>notebooklm-mcp</code> para comprobar la conexión y permisos.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompts MCP de verificación</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Usa NotebookLM para listar mis notebooks.
+Usa server_info y dime si la autenticación es correcta.
+Lista mis notebooks con notebook_list.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>7. Flujo completo de creación, ingesta y consulta con citas en MCP (Sección 19)</h4>
+          <p><strong>Dónde se emplea:</strong> En la primera práctica guiada con Claude Desktop para encadenar <code>notebook_create</code>, <code>source_add</code> y <code>chat_ask</code>.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt Práctica MCP</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Usa NotebookLM. Crea un notebook llamado "Prueba MCP". Añade como fuente la página https://es.wikipedia.org/wiki/Python y espera a que termine de procesarse. Después pregúntale de qué trata la fuente y dame la respuesta en tres frases, indicando de qué parte sale cada afirmación.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>8. Resumen estructurado en cinco puntos (Proyecto 1)</h4>
+          <p><strong>Dónde se emplea:</strong> En <code>notebooklm ask</code> dentro del Proyecto 1 para validar citas con <code>source fulltext</code>.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt Proyecto 1</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Resume en cinco puntos lo esencial de esta fuente</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>9. Comparativa multi-fuente en tabla (Proyecto 3)</h4>
+          <p><strong>Dónde se emplea:</strong> En <code>notebooklm ask</code> dentro del Proyecto 3 para contrastar dos fuentes y guardar la tabla como nota.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompts Proyecto 3</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>¿En qué se parecen y en qué se diferencian las fuentes?
+Haz una tabla comparativa de ambas</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>10. Secuencia de 3 prompts conversacionales en Claude Desktop (Proyecto 6)</h4>
+          <p><strong>Dónde se emplea:</strong> En el Proyecto 6 para crear un cuaderno con dos fuentes de Wikipedia, pedir tabla comparativa y generar un cuestionario.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompts Proyecto 6 (Claude Desktop)</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>Crea un notebook en NotebookLM llamado "Proyecto 6" y añade estas dos fuentes: https://es.wikipedia.org/wiki/Python y https://es.wikipedia.org/wiki/JavaScript. Espera a que estén procesadas y dime cuántas están listas.
+
+Pregúntale al notebook en qué se diferencian las dos fuentes y dame la respuesta en una tabla, con citas.
+
+Genera un cuestionario de dificultad media con ese notebook. Avísame cuando esté listo y dime su estado.</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>11. Extracción de conclusiones y dudas abiertas (Proyecto 7 — Mi dossier semanal)</h4>
+          <p><strong>Dónde se emplea:</strong> En <code>notebooklm ask --save-as-note</code> tras ejecutar una investigación automática con <code>source add-research</code>.</p>
+          <div class="code-block-wrapper">
+            <div class="code-block-header"><span>Prompt Proyecto 7</span><button class="copy-btn" data-copy>COPIAR</button></div>
+            <pre>¿Cuáles son las tres conclusiones principales y qué dudas quedan abiertas?</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(6)">← Anterior: 10 Casos Prácticos</button>
+        <button class="btn-primary" onclick="go(8)">Siguiente: 33 Preguntas (Q&amp;A) →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 8: 33 PREGUNTAS (Q&A) — ANTES QUE ERRORES, PLEGADAS POR DEFECTO
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-8" data-t="33 Preguntas (Q&amp;A)">
+      <div class="card">
+        <h2 class="section-title">25. Las 33 Preguntas y Respuestas (Q&amp;A) por Nivel de Dificultad</h2>
+        <p>Pulsa en cualquier pregunta para desplegar su respuesta o utiliza los controles globales:</p>
+
+        <div class="qa-controls">
+          <button class="btn-primary" id="btn-expand-all-qa">+ Desplegar todas respuestas</button>
+          <button class="btn-secondary" id="btn-collapse-all-qa">- Plegar todas las respuestas</button>
+        </div>
+
+        <!-- NIVEL 1: PRINCIPIANTE (1 a 11) -->
+        <h3>Nivel 1. Principiante (preguntas 1 a 11)</h3>
+
+        <details class="qa-item">
+          <summary>1. ¿Qué es NotebookLM y qué es notebooklm-py?</summary>
+          <div class="qa-body">NotebookLM (rebautizado Gemini Notebook en julio de 2026) es un servicio de Google donde subes fuentes y le preguntas, con respuestas basadas en ellas y con citas. <code>notebooklm-py</code> es un programa comunitario y no oficial que permite manejar ese servicio desde la terminal, desde Python o desde una IA conectada por MCP. Se explica en la sección 2.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>2. ¿Es un producto oficial de Google? ¿Es seguro usarlo?</summary>
+          <div class="qa-body">No es oficial ni está afiliado a Google. Usa interfaces internas sin documentar que pueden cambiar. Actúa con tu sesión de Google, así que sus archivos de credenciales deben tratarse como si fueran tu contraseña. Es razonable para uso personal y pruebas; el proyecto mismo lo recomienda para prototipos, investigación y proyectos personales. Si quieres reducir el riesgo, practica con una cuenta secundaria. Ver sección 22.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>3. ¿Necesito saber programar?</summary>
+          <div class="qa-body">No. Para usar la CLI solo copias y pegas comandos y los adaptas (títulos, IDs, rutas). Para MCP escribes en lenguaje natural. Programar en Python es opcional (sección 15.4).</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>4. ¿Qué necesito instalar?</summary>
+          <div class="qa-body">Python 3.10 o superior, <code>uv</code> (recomendado) y el paquete <code>notebooklm-py</code> con los extras <code>browser</code> (inicio de sesión) y <code>mcp</code> (servidor MCP). Para la parte de IA, además, Claude Desktop. El navegador Chromium se descarga solo la primera vez que inicias sesión. Ver secciones 5 a 8.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>5. ¿Qué es una terminal y cómo abro PowerShell?</summary>
+          <div class="qa-body">Una terminal es una ventana donde escribes órdenes de texto. En Windows pulsa la tecla Windows, escribe <code>PowerShell</code> y pulsa Intro. Sabrás que está lista cuando veas una línea que termina en <code>&gt;</code>. Para ejecutar un comando, escríbelo o pégalo y pulsa Intro. Ver sección 6.1.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>6. ¿Qué es uv y por qué no instalo con pip directamente?</summary>
+          <div class="qa-body"><code>uv</code> es un gestor de paquetes de Python. Con <code>uv tool install</code> el programa queda en un entorno aislado y disponible en cualquier carpeta. El proyecto lo recomienda porque evita choques con otros programas y porque, en macOS (Homebrew) y Debian/Ubuntu, un <code>pip install</code> directo puede bloquearse con el error <code>externally-managed-environment</code>. En Windows, <code>pip</code> también funciona según la documentación, pero la configuración MCP del proyecto necesita <code>uv</code> de todos modos.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>7. ¿Cómo sé si la instalación salió bien?</summary>
+          <div class="qa-body">Ejecuta <code>notebooklm --version</code> (debe mostrar una versión, por ejemplo 0.8.7) y <code>notebooklm --help</code> (debe listar comandos). Si dice que el comando no se reconoce, cierra y abre PowerShell y revisa la sección 21.1.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>8. ¿Qué pasa cuando ejecuto notebooklm login y por qué tarda tanto la primera vez?</summary>
+          <div class="qa-body">La primera vez descarga un navegador Chromium (unos 170 MB, entre 30 y 90 segundos y sin barra de progreso). Después abre una ventana donde inicias sesión en Google; el programa detecta la llegada a NotebookLM y guarda la sesión sin que pulses nada. Dispones de 5 minutos por defecto.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>9. ¿Cómo sé si estoy autenticado?</summary>
+          <div class="qa-body">Con <code>notebooklm auth check --test</code>, que comprueba las cookies y además confirma con Google que la sesión vale. No uses <code>notebooklm status</code> para eso: solo muestra el notebook seleccionado.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>10. ¿Cómo creo mi primer notebook y le añado una fuente?</summary>
+          <div class="qa-body"><code>notebooklm create "Mi primer notebook" --use</code> y después <code>notebooklm source add "https://es.wikipedia.org/wiki/Python"</code>. Comprueba con <code>notebooklm source list</code> que la fuente pasa a <code>ready</code>. Ver proyecto 1.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>11. Un comando falla. ¿Qué hago?</summary>
+          <div class="qa-body">Lee el mensaje completo. Comprueba que has copiado el comando entero con comillas rectas. Ejecuta <code>notebooklm auth check --test</code> por si fuera la sesión. Busca el mensaje en la tabla de la sección 21. Para ver la ayuda de un comando, añade <code>--help</code> (por ejemplo, <code>notebooklm source --help</code>). Si nada sirve, abre una incidencia en GitHub con el comando, el error y tu versión, sin cookies ni tokens.</div>
+        </details>
+
+        <!-- NIVEL 2: INTERMEDIO (12 a 22) -->
+        <h3>Nivel 2. Intermedio (preguntas 12 a 22)</h3>
+
+        <details class="qa-item">
+          <summary>12. ¿Qué tipos de fuente admite y cuáles dan problemas?</summary>
+          <div class="qa-body">Admite URL, YouTube, archivos (PDF, texto, Markdown, Word, EPUB, audio, vídeo, imágenes), Google Drive y texto pegado. Dan problemas los archivos HTML (rechazados), los de más de unos 20 MB y las webs con protección anti-bots, que pueden entrar con una página de error. Ver sección 13.3.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>13. ¿Cómo sabe cada comando sobre qué notebook trabajar?</summary>
+          <div class="qa-body">Por este orden: la opción <code>-n &lt;id&gt;</code> del comando; la variable de entorno <code>NOTEBOOKLM_NOTEBOOK</code>; el notebook activo fijado con <code>notebooklm use &lt;id&gt;</code>. Si no hay ninguno, da error. Los IDs pueden abreviarse si el prefijo es único.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>14. ¿Cómo pregunto solo a algunas fuentes y cómo leo las citas?</summary>
+          <div class="qa-body">Con <code>-s &lt;id_fuente&gt;</code> (repetible): <code>notebooklm ask "..." -s id1 -s id2</code>. Las marcas <code>[N]</code> de la respuesta remiten a pasajes de las fuentes; compruébalas con <code>source fulltext</code> cuando importe. Pedir «usa solo fuentes fiables» es una sugerencia, no un filtro; <code>-s</code> sí es una restricción real.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>15. ¿Qué hace ask --new y por qué da miedo?</summary>
+          <div class="qa-body">Borra de forma permanente la conversación actual del notebook en el servidor y empieza una nueva. No se puede recuperar. Pide confirmación; léela antes de aceptar.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>16. ¿Cómo genero y descargo un cuestionario o un podcast?</summary>
+          <div class="qa-body"><code>notebooklm generate quiz --wait</code> y <code>notebooklm download quiz --format markdown ./cuestionario.md</code>. Para audio: <code>notebooklm generate audio --wait</code> y <code>notebooklm download audio ./podcast.m4a</code>. El audio puede tardar varios minutos (el tiempo de espera por defecto es de 1.200 segundos) y consume cuota. Ver sección 15.1.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>17. ¿Qué es MCP?</summary>
+          <div class="qa-body">Un estándar abierto para que una aplicación de IA use herramientas externas. El cliente (por ejemplo, Claude Desktop) mantiene una conexión con un servidor (<code>notebooklm-mcp</code>) que le ofrece herramientas como crear notebooks o preguntar. Sección 3.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>18. ¿Qué diferencia hay entre usar la CLI y usar el servidor MCP?</summary>
+          <div class="qa-body">La CLI la manejas tú con comandos exactos. El servidor MCP lo manejan una IA y tú, en lenguaje natural, y la IA decide qué herramienta usar. Ambos usan la misma lógica interna. La CLI es la parte estable; el servidor MCP está marcado como experimental. Sección 3.6.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>19. ¿Cómo conecto NotebookLM con Claude Desktop?</summary>
+          <div class="qa-body">Con la sesión iniciada y <code>uv</code> instalado, ejecuta <code>notebooklm mcp install claude-desktop</code>, cierra del todo Claude Desktop, ábrelo y busca las herramientas <code>notebooklm</code> en una conversación nueva. Prueba con «lista mis notebooks». Sección 18.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>20. ¿Dónde está el archivo de configuración y qué hago si edito mal el JSON?</summary>
+          <div class="qa-body">En Claude Desktop, <em>Settings → Developer → Edit Config</em>. Según guías de terceros, en Windows suele estar en <code>%APPDATA%\Claude\claude_desktop_config.json</code> (o en una ruta virtualizada si se instaló como MSIX). Si el JSON queda mal, la aplicación puede no cargar la configuración: revisa llaves, corchetes, comas y comillas rectas (sección 17.6) y reinicia.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>21. Claude Desktop no ve las herramientas de NotebookLM. ¿Qué compruebo?</summary>
+          <div class="qa-body">En este orden: que <code>notebooklm mcp install claude-desktop</code> se ejecutó sin error; que el bloque <code>notebooklm</code> existe en el archivo correcto (revisa las dos rutas si usas MSIX); que reiniciaste del todo la aplicación; que <code>uv --version</code> funciona; y que <code>notebooklm auth check --test</code> está en verde. Sección 21.4.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>22. ¿Puedo usar varias cuentas de Google?</summary>
+          <div class="qa-body">Sí, con perfiles: <code>notebooklm profile create trabajo</code>, <code>notebooklm -p trabajo login</code>, <code>notebooklm profile switch trabajo</code>. Cada perfil guarda su propia sesión. En el servidor MCP, <code>--profiles trabajo,personal</code> sirve varios perfiles y entonces cada llamada debe indicar el perfil.</div>
+        </details>
+
+        <!-- NIVEL 3: AVANZADO (23 a 33) -->
+        <h3>Nivel 3. Avanzado (preguntas 23 a 33)</h3>
+
+        <details class="qa-item">
+          <summary>23. ¿Cómo automatizo una tarea repetitiva sin chocar con los límites?</summary>
+          <div class="qa-body">Mete pausas entre operaciones (<code>Start-Sleep</code>), añade <code>--retry N</code> a <code>generate</code>, no lances muchas generaciones a la vez, consulta <code>notebooklm usage</code> y verifica que las fuentes están en <code>ready</code> antes de generar. Proyecto 5.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>24. ¿Puedo usar la librería desde un programa Python?</summary>
+          <div class="qa-body">Sí. El README usa <code>NotebookLMClient.from_storage()</code> y llamadas asíncronas (<code>notebooks.create</code>, <code>sources.add_url</code>, <code>chat.ask</code>...). Pero la CLI instalada con <code>uv tool</code> vive en un entorno aislado: para importar la librería necesitas instalarla en el entorno de tu proyecto (<code>pip install notebooklm-py</code> dentro de un entorno virtual). La sesión de <code>notebooklm login</code> se reutiliza. Sección 15.4. No consulté la referencia completa de la API.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>25. ¿Qué herramientas MCP hay y cuáles son destructivas?</summary>
+          <div class="qa-body">Son 39 en la guía analizada (sección 18.2). <code>notebook_delete</code>, <code>source_delete</code>, <code>studio_delete</code> y <code>share_remove_user</code> son destructivas y requieren confirmación en dos pasos; <code>share_set_user</code> y <code>share_set_access</code> (cuando amplían el acceso) también. Con <code>--read-only</code> solo se registran las de lectura.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>26. ¿Por qué el servidor MCP no me deja añadir un archivo de mi disco?</summary>
+          <div class="qa-body">Porque, con el transporte stdio, añadir archivos por ruta local está desactivado salvo que el servidor tenga la variable <code>NOTEBOOKLM_MCP_ALLOWED_ROOTS</code> apuntando a una carpeta de subidas concreta (la carpeta de usuario no vale). Alternativas: añadir por URL o texto, usar la CLI para ese archivo, o (para archivos de unos 7 KB) la vía base64. Sección 20.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>27. ¿Cómo protejo mi cuenta?</summary>
+          <div class="qa-body">Cuenta de pruebas para aprender; no compartir ni subir la carpeta <code>.notebooklm</code>; <code>auth logout</code> al terminar; modo solo lectura al empezar con MCP; revisar los permisos que pide el cliente; no publicar el servidor MCP en Internet sin entender el riesgo. Sección 22.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>28. ¿Qué es el token maestro y cuándo conviene usarlo?</summary>
+          <div class="qa-body">Es una credencial duradera de cuenta completa que permite renovar sesiones sin navegador. Sirve para servidores, automatización sin supervisión y el conector remoto. Para un usuario doméstico no hace falta. El proyecto avisa de que sobrevive a un cambio de contraseña y de que solo se anula revocando el dispositivo o la sesión en tu cuenta de Google. Úsalo solo con una cuenta dedicada.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>29. Dejó de funcionar y no he cambiado nada. ¿Qué pasó?</summary>
+          <div class="qa-body">Lo más probable: sesión caducada (<code>notebooklm login</code>), cuota agotada (<code>notebooklm usage</code>) o un cambio de Google en sus interfaces internas. Actualiza con <code>uv tool upgrade notebooklm-py</code>, mira las notas de versión y las incidencias abiertas. Si Google cambió un identificador interno, el proyecto necesita publicar una corrección.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>30. ¿Cómo actualizo y qué cambió en la serie 0.8?</summary>
+          <div class="qa-body"><code>uv tool upgrade notebooklm-py</code> y luego <code>notebooklm --version</code> y <code>notebooklm auth check --test</code>. La 0.8.0 (3 de agosto de 2026) añadió el servidor MCP y un servidor REST experimental, y cambió el contrato de errores (la ausencia o el rechazo ahora lanzan error en lugar de devolver <code>None</code>). Si vienes de la 0.7, lee la guía de migración.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>31. ¿Cómo diseño un flujo fiable?</summary>
+          <div class="qa-body">Verifica estados antes de pasar al siguiente paso (<code>source list</code> en <code>ready</code>), no confíes en contadores sino en listados, no repitas a ciegas una importación fallida (puede haberse completado en parte), descarga lo generado en cuanto esté listo (las URL de descarga caducan), registra qué hiciste y guarda tus fuentes originales fuera.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>32. ¿Qué limitaciones tiene la investigación profunda automática?</summary>
+          <div class="qa-body">La guía MCP las enumera: la importación no es atómica; reintentar puede duplicar o dejar filas fantasma; la preferencia por fuentes «autorizadas» es orientativa, no un filtro; los resúmenes de fuente son interpretativos. Tras cualquier error, reconcilia con <code>source list</code>. Usa <code>--cited-only</code> o <code>--max-sources</code> para acotar lo que importas.</div>
+        </details>
+
+        <details class="qa-item">
+          <summary>33. ¿Cómo desinstalo y elimino el rastro?</summary>
+          <div class="qa-body"><code>notebooklm auth logout</code>; quita el bloque <code>notebooklm</code> del archivo de Claude Desktop (o la extensión); <code>uv tool uninstall notebooklm-py</code> (o <code>pip uninstall notebooklm-py</code>); y, si quieres borrar perfiles y sesiones, elimina la carpeta <code>.notebooklm</code> de tu usuario. Revisa también los dispositivos y sesiones de tu cuenta de Google. Sección 23.6.</div>
+        </details>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(7)">← Anterior: Prompts</button>
+        <button class="btn-primary" onclick="go(9)">Siguiente: Errores →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 9: ERRORES (SECCIÓN 21 ÍNTEGRA)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-9" data-t="Errores">
+      <div class="card">
+        <h2 class="section-title">21. Errores frecuentes y solución paso a paso</h2>
+        <p>Los mensajes marcados con «(doc.)» proceden de la documentación oficial del proyecto; los marcados con «(ilustrativo)» son mensajes típicos de Windows o Python.</p>
+
+        <h3>21.1. Instalación y entorno</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Síntoma o mensaje</th><th>Causa probable</th><th>Cómo comprobarlo</th><th>Solución paso a paso</th></tr></thead>
+            <tbody>
+              <tr><td><code>python</code> no se reconoce como comando (ilustrativo)</td><td>Python no instalado o fuera del PATH</td><td><code>python --version</code> y <code>py --version</code></td><td>1. Instala Python (7.2). 2. Cierra y abre PowerShell. 3. Repite</td></tr>
+              <tr><td><code>notebooklm</code> no se reconoce como comando (ilustrativo)</td><td>Instalación incompleta o PATH sin actualizar</td><td><code>uv tool list</code></td><td>1. Reinicia PowerShell. 2. Repite <code>uv tool install "notebooklm-py[browser,mcp]"</code>. 3. Revisa PATH de <code>uv</code></td></tr>
+              <tr><td><code>error: externally-managed-environment</code> (doc.)</td><td><code>pip install</code> sobre Python del sistema en macOS/Linux</td><td>Aparece al instalar con <code>pip</code></td><td>Usa <code>uv tool install</code>, <code>pipx install</code> o entorno virtual</td></tr>
+              <tr><td>Error por versión de Python</td><td>Python anterior a 3.10</td><td><code>python --version</code></td><td>Instala Python 3.10 o superior</td></tr>
+              <tr><td><code>uv</code> no se reconoce (ilustrativo)</td><td><code>uv</code> no instalado o PATH sin actualizar</td><td><code>uv --version</code></td><td>Reinstala con <code>winget install astral-sh.uv</code> y reinicia terminal</td></tr>
+              <tr><td>«Playwright not installed» (doc.)</td><td>Falta el extra <code>browser</code></td><td>Aparece al hacer <code>login</code></td><td><code>uv tool install --force "notebooklm-py[browser,mcp]"</code></td></tr>
+              <tr><td>Conflictos de versiones o dependencias</td><td>Dos instalaciones mezcladas (<code>pip</code> y <code>uv</code>)</td><td><code>notebooklm --version</code> y <code>uv tool list</code></td><td>Quédate con un solo método: desinstala el otro y reinstala con <code>--force</code></td></tr>
+              <tr><td>Error de permisos al escribir (ilustrativo)</td><td>Carpeta protegida o antivirus</td><td>Mira la ruta del mensaje</td><td>Trabaja en una carpeta tuya (Documentos). No desactives antivirus</td></tr>
+              <tr><td><code>UnicodeEncodeError</code> en Windows (doc.)</td><td>Codificación de la consola</td><td>Aparece al mostrar tablas</td><td>La CLI fija <code>PYTHONUTF8=1</code>. En scripts propios: <code>python -X utf8 script.py</code></td></tr>
+              <tr><td>La CLI se queda colgada en Windows (doc.)</td><td>Problema del bucle de eventos en entornos aislados</td><td>Ctrl+C muestra <code>GetQueuedCompletionStatus</code></td><td>Solo en ese caso: <code>$env:NOTEBOOKLM_WINDOWS_EVENT_LOOP = "selector"</code> y reintenta</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>21.2. Autenticación y acceso</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Síntoma o mensaje</th><th>Causa probable</th><th>Cómo comprobarlo</th><th>Solución paso a paso</th></tr></thead>
+            <tbody>
+              <tr><td><code>Login not detected within 5 minutes</code> (doc.)</td><td>Navegador integrado abrió sesión vacía</td><td>Se agota el tiempo en <code>login</code></td><td><code>notebooklm login --browser chrome</code> o <code>--browser msedge</code></td></tr>
+              <tr><td><code>BrowserType.launch_persistent_context: spawn UNKNOWN</code> (doc.)</td><td>AppLocker, WDAC o antivirus bloquea navegador</td><td>Se ve al lanzar <code>login</code></td><td>1. <code>notebooklm login --browser chrome</code> o <code>msedge</code>. 2. Copia <code>storage_state.json</code> de otro equipo. 3. Permite carpeta <code>ms-playwright</code></td></tr>
+              <tr><td><code>Missing required cookies: __Secure-1PSIDTS</code> (doc.)</td><td>Sesión incompleta entregada por Google</td><td><code>notebooklm auth check --test</code></td><td>1. <code>notebooklm login --fresh</code>. 2. Usa Firefox: <code>notebooklm login --browser-cookies firefox</code> (extra <code>cookies</code>)</td></tr>
+              <tr><td><code>Could not decrypt chrome cookies</code> (doc.)</td><td>Chrome/Edge cifran cookies contra lectura externa</td><td>Solo con <code>--browser-cookies</code></td><td>No es posible saltarlo: usa Firefox o login normal</td></tr>
+              <tr><td>Redirección a <code>accounts.google.com</code> / «Authentication expired» (doc.)</td><td>Cookies caducadas</td><td><code>notebooklm auth check --test</code></td><td><code>notebooklm login</code></td></tr>
+              <tr><td><code>CSRF token not found in HTML</code> / <code>SNlM0e</code> (doc.)</td><td>Sesión caducada o cambio en página de Google</td><td>Mira la «Final URL» del mensaje</td><td>1. <code>notebooklm login</code>. 2. Si persiste, abre incidencia en GitHub con fragmento «Preview»</td></tr>
+              <tr><td>Redirección a <code>notebooklm.google/?location=unsupported</code> (doc.)</td><td>Puerta de región o antiabuso (VPN, IP datacenter)</td><td>Abre <code>https://notebook.google.com</code> en navegador</td><td>Usa conexión residencial en región compatible sin VPN; zona horaria e idioma coherentes</td></tr>
+              <tr><td>Google dice «This browser or app may not be secure» (doc.)</td><td>Bloqueo del navegador automatizado</td><td>Pasa en el login</td><td><code>notebooklm login --fresh</code> y completa los controles</td></tr>
+              <tr><td>Sesión caducada tras semanas (doc.)</td><td>Caducidad natural de cookies</td><td><code>auth check --test</code> falla</td><td><code>notebooklm login</code>. En tareas programadas: <code>notebooklm auth refresh</code> cada 15-20 min</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>21.3. Uso y 21.4. MCP</h3>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Síntoma o mensaje</th><th>Causa probable</th><th>Cómo comprobarlo</th><th>Solución paso a paso</th></tr></thead>
+            <tbody>
+              <tr><td><code>RateLimitError</code> / <code>RATE_LIMITED</code> / <code>RPCError [3]</code> (doc.)</td><td>Demasiadas peticiones o cuota agotada</td><td><code>notebooklm usage</code></td><td>1. Espera 5-10 min. 2. Añade <code>--retry 3</code>. 3. Pausas entre operaciones. 4. Menos fuentes</td></tr>
+              <tr><td><code>RPCError: No result found for RPC ID</code> (doc.)</td><td>Google cambió un identificador interno</td><td><code>$env:NOTEBOOKLM_DEBUG_RPC = "1"</code></td><td>Actualiza con <code>uv tool upgrade notebooklm-py</code> o reporta en GitHub</td></tr>
+              <tr><td>Todo lo de escritura falla y la lectura funciona (doc.)</td><td>Google cambió formato de escritura</td><td><code>list</code> funciona, <code>create</code> falla</td><td>Actualiza el paquete o abre incidencia si aún no hay parche</td></tr>
+              <tr><td>Archivo <code>.html</code> rechazado / Archivo grande agotado (doc.)</td><td>HTML rechazado; &gt;20 MB agota tiempo</td><td>Error en subida</td><td>Convierte HTML a texto/MD/PDF; divide archivos grandes</td></tr>
+              <tr><td>Fuente web entra con título de error (doc.)</td><td>Web bloquea lectores automáticos</td><td><code>source list</code> y <code>source fulltext</code></td><td>Borra la fuente y pega contenido como texto o archivo</td></tr>
+              <tr><td>Generación pendiente o mapa mental no aparece (doc.)</td><td>Cola de medios lenta o fallo silencioso</td><td><code>notebooklm artifact list</code></td><td>Amplía <code>--timeout</code>, usa <code>artifact poll</code> o regenera con menos fuentes</td></tr>
+              <tr><td>Cliente MCP no ve herramientas (doc.)</td><td>Configuración no leída o ruta MSIX</td><td>Revisa JSON (17.4)</td><td>Repite <code>mcp install</code>, cierra Claude por completo y revisa las 2 rutas MSIX en Windows</td></tr>
+              <tr><td><code>uvx</code> o <code>uv</code> no encontrado (doc.)</td><td><code>uv</code> no instalado</td><td><code>uv --version</code></td><td><code>winget install astral-sh.uv</code></td></tr>
+              <tr><td>Error <code>AUTH</code> en MCP (doc.)</td><td>Sesión caducada</td><td><code>server_info</code></td><td>Ejecuta <code>notebooklm login</code> en terminal; no hace falta reiniciar el servidor</td></tr>
+              <tr><td><code>Unknown tool: '&lt;nombre&gt;'</code> tras actualizar (doc.)</td><td>Caché de herramientas en clientes web</td><td>Ocurre en claude.ai / ChatGPT</td><td>Quita el conector y vuelve a añadirlo</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>21.5. Si necesitas pedir ayuda:</strong> Incluye comando que falló, mensaje completo, <code>python --version</code>, <code>notebooklm --version</code> y sistema operativo. <strong>Nunca incluyas cookies, tokens ni archivos de <code>.notebooklm</code>.</strong></p>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(8)">← Anterior: 33 Preguntas (Q&amp;A)</button>
+        <button class="btn-primary" onclick="go(10)">Siguiente: Seguridad y Mantenimiento →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 10: SEGURIDAD Y MANTENIMIENTO (SECCIONES 22 Y 23)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-10" data-t="Seguridad y Mantenimiento">
+      <div class="card">
+        <h2 class="section-title">22. Seguridad, privacidad y uso responsable</h2>
+        <ul>
+          <li><strong>22.1. Credenciales y sesiones:</strong> <code>storage_state.json</code> y <code>master_token.json</code> <strong>equivalen a tu cuenta</strong>. Nunca los subas a repositorios ni los compartas. Si se filtran, ejecuta <code>notebooklm auth logout</code> y revoca sesiones/dispositivos en tu cuenta de Google (cambiar contraseña no basta para un token maestro).</li>
+          <li><strong>22.2. Archivos de configuración y datos privados:</strong> No instales servidores MCP de origen desconocido. Lo subido a NotebookLM pasa por Google y lo consultado en Claude pasa por Anthropic.</li>
+          <li><strong>22.3. Permisos de clientes MCP:</strong> Usa <code>--read-only</code> al principio. No actives <code>NOTEBOOKLM_MCP_ALLOWED_ROOTS</code> apuntando a tu carpeta de usuario ni expongas el servidor HTTP fuera de <code>127.0.0.1</code> sin entender los riesgos.</li>
+          <li><strong>22.4. Registros y errores:</strong> Revisa cualquier log antes de compartirlo para borrar rutas o nombres privados.</li>
+          <li><strong>22.5 y 22.6. Riesgos y copias:</strong> Herramienta no oficial bajo tu propio riesgo. Guarda tus fuentes originales fuera de NotebookLM y descarga lo generado con <code>download &lt;tipo&gt; --all</code>.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">23. Actualización, mantenimiento y desinstalación</h2>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Actualizar y verificar versión</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm --version
+uv tool upgrade notebooklm-py
+pip install --upgrade "notebooklm-py[browser]"
+notebooklm auth check --test</pre>
+        </div>
+        <p><strong>Notas de migración relevantes:</strong> La versión 0.8.0 (3 de agosto de 2026) cambió el contrato de errores y eliminó <code>NOTEBOOKLM_FUTURE_ERRORS</code>. En la versión 0.9.0 se retirarán los parámetros antiguos <code>task_id</code> y <code>run_id</code> en investigación (sustituidos por <code>poll_task_id</code>). Tus sesiones en <code>.notebooklm</code> no se pierden al actualizar.</p>
+
+        <h3>23.6. Desinstalación completa paso a paso</h3>
+        <div class="code-block-wrapper">
+          <div class="code-block-header"><span>Cerrar sesión, desinstalar paquete y borrar datos locales</span><button class="copy-btn" data-copy>COPIAR</button></div>
+          <pre>notebooklm auth logout
+uv tool uninstall notebooklm-py
+Remove-Item -Recurse -Force "$env:USERPROFILE\.notebooklm"</pre>
+        </div>
+        <p>Recuerda también eliminar el bloque <code>"notebooklm"</code> de <code>claude_desktop_config.json</code> (o la extensión <code>.mcpb</code>) y revisar los dispositivos conectados en tu cuenta de Google.</p>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(9)">← Anterior: Errores</button>
+        <button class="btn-primary" onclick="go(11)">Siguiente: Glosario →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 11: GLOSARIO (SECCIÓN 24 ÍNTEGRA — 46 TÉRMINOS)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-11" data-t="Glosario">
+      <div class="card">
+        <h2 class="section-title">24. Glosario Técnico Completo</h2>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>Término</th><th>Definición clara</th></tr></thead>
+            <tbody>
+              <tr><td><strong>API</strong></td><td>Forma en que un programa pide cosas a otro. «Python API» es la forma de usar <code>notebooklm-py</code> desde código.</td></tr>
+              <tr><td><strong>Argumento</strong></td><td>Dato que necesita un comando (una URL, un título, un ID).</td></tr>
+              <tr><td><strong>Artefacto (artifact)</strong></td><td>Material generado por NotebookLM: audio, vídeo, cuestionario, informe, etc.</td></tr>
+              <tr><td><strong>Autenticación</strong></td><td>Demostrar quién eres para acceder a un servicio.</td></tr>
+              <tr><td><strong>Backend</strong></td><td>El «canal» por el que la librería habla con Google. El predeterminado es el web; existe uno experimental llamado Android.</td></tr>
+              <tr><td><strong>Bearer token</strong></td><td>Cadena que, quien la posea, puede usar para acceder a un servicio.</td></tr>
+              <tr><td><strong>CLI (interfaz de línea de comandos)</strong></td><td>Programa que se maneja escribiendo órdenes de texto.</td></tr>
+              <tr><td><strong>Cliente MCP</strong></td><td>La aplicación de IA que usa las herramientas de un servidor MCP.</td></tr>
+              <tr><td><strong>Comando</strong></td><td>Una orden que escribes en la terminal.</td></tr>
+              <tr><td><strong>Cookie</strong></td><td>Pequeño dato que un sitio web guarda para recordar tu sesión.</td></tr>
+              <tr><td><strong>CSV</strong></td><td>Formato de tabla en texto, abierto con Excel.</td></tr>
+              <tr><td><strong>Carpeta de trabajo</strong></td><td>La carpeta en la que «está» la terminal.</td></tr>
+              <tr><td><strong>Chromium</strong></td><td>Navegador de código abierto en el que se basa Chrome; el proyecto lo descarga para el inicio de sesión.</td></tr>
+              <tr><td><strong>Entorno virtual</strong></td><td>Carpeta aislada con su propio Python y paquetes.</td></tr>
+              <tr><td><strong>Extra</strong></td><td>Módulo opcional de un paquete, entre corchetes (<code>[browser]</code>).</td></tr>
+              <tr><td><strong>Gemini Notebook</strong></td><td>Nuevo nombre de NotebookLM desde julio de 2026.</td></tr>
+              <tr><td><strong>GitHub</strong></td><td>Sitio web donde se aloja el código del proyecto.</td></tr>
+              <tr><td><strong>Herramienta (tool)</strong></td><td>Función que un servidor MCP ofrece a una IA.</td></tr>
+              <tr><td><strong>ID (identificador)</strong></td><td>Cadena única que identifica un notebook, fuente o artefacto.</td></tr>
+              <tr><td><strong>JSON</strong></td><td>Formato de texto estructurado con llaves y corchetes.</td></tr>
+              <tr><td><strong>JSON-RPC</strong></td><td>Formato de mensajes que usa MCP.</td></tr>
+              <tr><td><strong>Librería o biblioteca</strong></td><td>Conjunto de código reutilizable.</td></tr>
+              <tr><td><strong>Markdown (.md)</strong></td><td>Texto con formato sencillo.</td></tr>
+              <tr><td><strong>MCP (Model Context Protocol)</strong></td><td>Estándar para que una IA use herramientas externas.</td></tr>
+              <tr><td><strong>Mapa mental</strong></td><td>Esquema jerárquico de ideas generado a partir de las fuentes.</td></tr>
+              <tr><td><strong>Notebook</strong></td><td>Cuaderno de NotebookLM con sus fuentes, chat, notas y material generado.</td></tr>
+              <tr><td><strong>Opción</strong></td><td>Ajuste de un comando, con uno o dos guiones.</td></tr>
+              <tr><td><strong>Paquete</strong></td><td>Programa o librería de Python publicado en PyPI.</td></tr>
+              <tr><td><strong>PATH</strong></td><td>Lista de carpetas donde Windows busca los programas que escribes.</td></tr>
+              <tr><td><strong>Perfil</strong></td><td>Conjunto de credenciales de una cuenta guardado por la herramienta; permite usar varias cuentas.</td></tr>
+              <tr><td><strong>Playwright</strong></td><td>Librería que controla un navegador; la usa el inicio de sesión.</td></tr>
+              <tr><td><strong>PowerShell</strong></td><td>Terminal de Windows.</td></tr>
+              <tr><td><strong>Prompt</strong></td><td>(1) La línea de la terminal que espera órdenes; (2) el texto que le escribes a una IA.</td></tr>
+              <tr><td><strong>PyPI</strong></td><td>Catálogo público de paquetes de Python.</td></tr>
+              <tr><td><strong>Python</strong></td><td>Lenguaje de programación en el que está hecho el proyecto.</td></tr>
+              <tr><td><strong>Rate limit (límite de uso)</strong></td><td>Tope de peticiones que el servicio permite en un periodo.</td></tr>
+              <tr><td><strong>REST</strong></td><td>Estilo de servidor web que se maneja con peticiones HTTP; el proyecto incluye uno experimental.</td></tr>
+              <tr><td><strong>Ruta</strong></td><td>Dirección de un archivo o carpeta.</td></tr>
+              <tr><td><strong>Servidor MCP</strong></td><td>Programa que ofrece herramientas a un cliente MCP.</td></tr>
+              <tr><td><strong>Sesión</strong></td><td>Estado en el que ya has iniciado sesión.</td></tr>
+              <tr><td><strong>Stdio</strong></td><td>Forma de comunicación entre dos programas por entrada y salida estándar.</td></tr>
+              <tr><td><strong>Studio</strong></td><td>Zona de NotebookLM donde se genera el material.</td></tr>
+              <tr><td><strong>Terminal</strong></td><td>Ventana de texto para escribir comandos.</td></tr>
+              <tr><td><strong>Token maestro</strong></td><td>Credencial duradera de cuenta completa que permite renovar sesiones sin navegador; muy delicada.</td></tr>
+              <tr><td><strong><code>uv</code> / <code>uvx</code></strong></td><td>Gestor de paquetes de Python y su ejecutor de programas; el proyecto lo recomienda.</td></tr>
+              <tr><td><strong>Variable de entorno</strong></td><td>Ajuste con nombre que leen los programas.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(10)">← Anterior: Seguridad y Mantenimiento</button>
+        <button class="btn-primary" onclick="go(12)">Siguiente: Fuentes →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 12: FUENTES (SECCIÓN 26 ÍNTEGRA CON BOTÓN "ABRIR ENLACE EN NUEVA VENTANA")
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-12" data-t="Fuentes">
+      <div class="card">
+        <h2 class="section-title">26. Fuentes Documentales y Enlaces Verificados</h2>
+        <p>Todas las URL se consultaron el 12 de diciembre de 2026. Cada enlace dispone de su botón dedicado para abrirlo en una nueva ventana:</p>
+
+        <h3>26.1. Proyecto notebooklm-py (oficial del proyecto — Autor: Teng Lin)</h3>
+        <div class="ext-link-box"><div><strong>Repositorio y README:</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py</span></div><a href="https://github.com/teng-lin/notebooklm-py" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Página en PyPI (v0.8.7):</strong> <span class="ext-link-url">https://pypi.org/project/notebooklm-py/</span></div><a href="https://pypi.org/project/notebooklm-py/" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Notas de la versión 0.8.0:</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/releases/tag/v0.8.0</span></div><a href="https://github.com/teng-lin/notebooklm-py/releases/tag/v0.8.0" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Guía de instalación (docs/installation.md):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/docs/installation.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/docs/installation.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Referencia de la CLI (docs/cli-reference.md):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/docs/cli-reference.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/docs/cli-reference.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Guía MCP (docs/mcp-guide.md):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/docs/mcp-guide.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/docs/mcp-guide.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Modelo de seguridad (docs/security.md):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/docs/security.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/docs/security.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Resolución de problemas (docs/troubleshooting.md):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/docs/troubleshooting.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Extensión de escritorio (.mcpb):</strong> <span class="ext-link-url">https://github.com/teng-lin/notebooklm-py/blob/main/desktop-extension/README.md</span></div><a href="https://github.com/teng-lin/notebooklm-py/blob/main/desktop-extension/README.md" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+
+        <h3>26.2. MCP y Python (documentación oficial)</h3>
+        <div class="ext-link-box"><div><strong>Model Context Protocol (Learn):</strong> <span class="ext-link-url">https://modelcontextprotocol.io/docs/learn</span></div><a href="https://modelcontextprotocol.io/docs/learn" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Model Context Protocol (Concepts):</strong> <span class="ext-link-url">https://modelcontextprotocol.io/docs/concepts</span></div><a href="https://modelcontextprotocol.io/docs/concepts" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Model Context Protocol (Architecture):</strong> <span class="ext-link-url">https://modelcontextprotocol.io/docs/2025-06-18/learn/architecture</span></div><a href="https://modelcontextprotocol.io/docs/2025-06-18/learn/architecture" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Using Python on Windows (PSF):</strong> <span class="ext-link-url">https://docs.python.org/3/using/windows.html</span></div><a href="https://docs.python.org/3/using/windows.html" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+
+        <h3>26.3. Fuentes de terceros (no oficiales)</h3>
+        <div class="ext-link-box"><div><strong>Introducción a MCP (DigitalOcean):</strong> <span class="ext-link-url">https://www.digitalocean.com/community/tutorials/model-context-protocol</span></div><a href="https://www.digitalocean.com/community/tutorials/model-context-protocol" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Guía Claude Desktop MCP (DEV Community):</strong> <span class="ext-link-url">https://dev.to/dennis-ddev/how-to-set-up-claude-desktop-with-mcp-servers-2026-guide-2fc7</span></div><a href="https://dev.to/dennis-ddev/how-to-set-up-claude-desktop-with-mcp-servers-2026-guide-2fc7" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Incidencia ruta MSIX (GitHub anthropics/claude-code):</strong> <span class="ext-link-url">https://github.com/anthropics/claude-code/issues/26073</span></div><a href="https://github.com/anthropics/claude-code/issues/26073" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Guía HPE Aruba MCP Claude Desktop:</strong> <span class="ext-link-url">https://developer.arubanetworks.com/new-central/docs/central-mcp-claude-desktop-setup</span></div><a href="https://developer.arubanetworks.com/new-central/docs/central-mcp-claude-desktop-setup" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Guía Juniper Mist MCP Claude:</strong> <span class="ext-link-url">https://www.juniper.net/documentation/us/en/software/mist/mist-aiops/topics/concept/juniper-mist-mcp-claude.html</span></div><a href="https://www.juniper.net/documentation/us/en/software/mist/mist-aiops/topics/concept/juniper-mist-mcp-claude.html" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+
+        <h3>26.4. Referencias citadas por el proyecto NO consultadas directamente</h3>
+        <div class="ext-link-box"><div><strong>Documentación de uv:</strong> <span class="ext-link-url">https://docs.astral.sh/uv/getting-started/installation/</span></div><a href="https://docs.astral.sh/uv/getting-started/installation/" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Extensiones de escritorio Anthropic:</strong> <span class="ext-link-url">https://www.anthropic.com/engineering/desktop-extensions</span></div><a href="https://www.anthropic.com/engineering/desktop-extensions" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Anuncio Google Gemini Notebook:</strong> <span class="ext-link-url">https://blog.google/innovation-and-ai/products/gemini-notebook/notebooklm-gemini-notebook/</span></div><a href="https://blog.google/innovation-and-ai/products/gemini-notebook/notebooklm-gemini-notebook/" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+        <div class="ext-link-box"><div><strong>Descarga Claude Desktop:</strong> <span class="ext-link-url">https://claude.com/download</span></div><a href="https://claude.com/download" target="_blank" rel="noopener noreferrer" class="btn-open-new">Abrir enlace en nueva ventana ↗</a></div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(11)">← Anterior: Glosario</button>
+        <button class="btn-primary" onclick="go(13)">Siguiente: Créditos →</button>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+    <!-- ========================================================================
+         PESTAÑA 13: CRÉDITOS (ORDEN OBLIGATORIO + SVG COMPARTIDO + FECHA FIJA)
+         ======================================================================== -->
+    <section class="tab-panel" id="sec-13" data-t="Créditos">
+      <div class="hero-card" style="text-align:center;">
+        <h2 class="section-title" style="color:#FFFFFF;border-color:rgba(255,215,217,0.35);">Créditos del Tutorial</h2>
+
+        <!-- Mismo SVG animado montado desde la plantilla maestra única -->
+        <div class="svg-hero-stage" id="credits-svg-mount"></div>
+
+        <p style="font-size:0.9rem;color:#FFD7D9;max-width:540px;margin:0 auto 18px;">
+          Ilustración vectorial animada del núcleo <code>notebooklm-py</code> orquestando flujos entre la línea de comandos (CLI), el servidor MCP de 39 herramientas y los artefactos de Studio de Gemini Notebook.
+        </p>
+
+        <div style="padding:18px;border-radius:14px;background:rgba(10,14,26,0.65);border:1.5px solid #F99490;max-width:520px;margin:0 auto;">
+          <div style="font-size:clamp(1.75rem, 6vw, 2.5rem);font-weight:900;color:#FFFFFF;letter-spacing:0.04em;line-height:1.15;">
+            Rubén Sbarsky
+          </div>
+          <div style="font-size:1.05rem;font-weight:700;color:#F99490;margin-top:6px;">
+            Autor del tutorial.
+          </div>
+          <p style="font-size:0.88rem;color:#F8DDDC;margin-top:12px;">
+            Edición técnica y pedagógica completa basada en <code>notebooklm-py</code> v0.8.7 (licencia MIT, proyecto comunitario mantenido por Teng Lin). Optimizado para dispositivos móviles y lectura sin conexión.
+          </p>
+          <div style="margin-top:12px;font-family:monospace;font-size:0.85rem;color:#38bdf8;">
+            Versión del archivo: <strong>V001</strong> (<code>tutorial_notebooklm_py_V001.html</code>)<br>
+            Fecha y hora de generación: <strong>13/12/2026 — 04:19:05</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-footer-nav">
+        <button class="btn-secondary" onclick="go(12)">← Anterior: Fuentes</button>
+        <span></span>
+      </div>
+      <footer class="author-signature-footer">
+        <span class="sig-name">RUBÉN SBARSKY</span>
+        <span class="sig-motto">VENI, VIDI, COGITAVI.</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- Botones flotantes arrastrables: INICIO y ARRIBA -->
+  <button id="float-home-btn" class="floating-draggable" title="Ir a Inicio (arrastrable)" aria-label="Ir a la pestaña Inicio">🏠 Inicio</button>
+  <button id="float-top-btn" class="floating-draggable" title="Volver al comienzo de esta pestaña (arrastrable)" aria-label="Subir al comienzo de la pestaña actual">⬆ Arriba</button>
+
+  <!-- Toast de notificaciones no intrusivas -->
+  <div id="toast-msg" role="status" aria-live="polite"></div>
+
+  <!-- ==========================================================================
+       LÓGICA JAVASCRIPT MODULAR (CLEAN CODE)
+       ========================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ----------------------------------------------------------------------
+         1. ESTADO Y UTILIDADES DE ALMACENAMIENTO SEGURO
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEYS = {
+        TAB: "nlm_tut_active_tab_v1",
+        THEME: "nlm_tut_theme_v1",
+        FONT: "nlm_tut_font_size_v1",
+        CHECKS: "nlm_tut_checks_v1"
+      };
+
+      const safeStorage = {
+        get(key, fallback) {
+          try {
+            const val = window.localStorage.getItem(key);
+            return val !== null ? val : fallback;
+          } catch (_) {
+            return fallback;
+          }
+        },
+        set(key, value) {
+          try {
+            window.localStorage.setItem(key, value);
+          } catch (_) {
+            /* Fallo silencioso si localStorage está restringido */
+          }
+        }
+      };
+
+      function showToast(message) {
+        const toast = document.getElementById("toast-msg");
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add("show");
+        window.clearTimeout(toast._timer);
+        toast._timer = window.setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2600);
+      }
+
+      /* ----------------------------------------------------------------------
+         2. EXTRACCIÓN Y MONTAJE ÚNICO DEL SVG ANIMADO (INICIO Y CRÉDITOS)
+         ---------------------------------------------------------------------- */
+      let masterSvgMarkup = "";
+      let isSvgPaused = false;
+
+      function extractMasterSvgTemplate() {
+        const tpl = document.getElementById("master-svg-hero-template");
+        if (!tpl) return;
+        masterSvgMarkup = tpl.innerHTML.trim();
+        tpl.remove();
+      }
+
+      function buildUniqueSvgInstance(uniquePrefix) {
+        if (!masterSvgMarkup) return "";
+        return masterSvgMarkup.replace(/__UID__/g, uniquePrefix + "_");
+      }
+
+      function mountSvgIntoContainer(containerId, prefix) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        try {
+          const markup = buildUniqueSvgInstance(prefix);
+          container.innerHTML = markup;
+          if (!container.querySelector("svg")) {
+            throw new Error("SVG vacío tras innerHTML");
+          }
+          container.classList.toggle("paused-svg", isSvgPaused);
+        } catch (_) {
+          const fallbackSvg = encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">' +
+            '<rect width="400" height="500" fill="#0a0e1a"/>' +
+            '<circle cx="200" cy="250" r="95" fill="#1e3a5f" stroke="#38bdf8" stroke-width="4"/>' +
+            '<text x="200" y="255" text-anchor="middle" fill="#ffffff" font-size="18" font-family="sans-serif">notebooklm-py v0.8.7</text>' +
+            '</svg>'
+          );
+          container.innerHTML = '<img src="data:image/svg+xml;utf8,' + fallbackSvg + '" alt="Diagrama notebooklm-py" style="width:100%;height:100%;object-fit:contain;">';
+        }
+      }
+
+      function ensureVisibleSvgsMounted() {
+        const heroPanel = document.getElementById("sec-0");
+        const creditsPanel = document.getElementById("sec-13");
+        if (heroPanel && heroPanel.classList.contains("active")) {
+          const heroBox = document.getElementById("hero-svg-mount");
+          if (heroBox && !heroBox.querySelector("svg, img")) {
+            mountSvgIntoContainer("hero-svg-mount", "hero");
+          }
+        }
+        if (creditsPanel && creditsPanel.classList.contains("active")) {
+          const credBox = document.getElementById("credits-svg-mount");
+          if (credBox && !credBox.querySelector("svg, img")) {
+            mountSvgIntoContainer("credits-svg-mount", "cred");
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         3. NAVEGACIÓN SPA POR PESTAÑAS E ÍNDICE SÁNDWICH
+         ---------------------------------------------------------------------- */
+      const secs = Array.from(document.querySelectorAll("section.tab-panel"));
+      const navChips = Array.from(document.querySelectorAll(".nav-row-primary .chip[data-tab]"));
+      const dr = document.getElementById("dr");
+      const drList = document.getElementById("dr-list");
+      const mb = document.getElementById("mb");
+      let currentTabIndex = 0;
+
+      function toggleDrawer(forceState) {
+        const shouldOpen = typeof forceState === "boolean" ? forceState : !dr.classList.contains("o");
+        dr.classList.toggle("o", shouldOpen);
+        mb.setAttribute("aria-expanded", String(shouldOpen));
+      }
+
+      function scrollCurrentTabToTop() {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function syncHeaderOffset() {
+        const header = document.querySelector("header.top-bar");
+        if (!header) return;
+        const height = Math.ceil(header.getBoundingClientRect().height) + 18;
+        document.documentElement.style.setProperty("--header-offset", height + "px");
+        if (dr) {
+          dr.style.top = (Math.ceil(header.getBoundingClientRect().height) + 4) + "px";
+        }
+      }
+
+      function go(index) {
+        const target = Math.max(0, Math.min(secs.length - 1, Number(index) || 0));
+        currentTabIndex = target;
+
+        secs.forEach((sec, idx) => {
+          sec.classList.toggle("active", idx === target);
+        });
+
+        navChips.forEach((chip) => {
+          const isMatch = Number(chip.dataset.tab) === target;
+          chip.classList.toggle("active", isMatch);
+          if (isMatch && typeof chip.scrollIntoView === "function") {
+            chip.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+          }
+        });
+
+        Array.from(drList.children).forEach((link, idx) => {
+          link.classList.toggle("on", idx === target);
+        });
+
+        if (target === 0) mountSvgIntoContainer("hero-svg-mount", "hero");
+        if (target === 13) mountSvgIntoContainer("credits-svg-mount", "cred");
+
+        safeStorage.set(STORAGE_KEYS.TAB, String(target));
+        syncHeaderOffset();
+        scrollCurrentTabToTop();
+        updateReadingProgress();
+      }
+
+      window.go = go;
+
+      function buildDrawerIndex() {
+        drList.innerHTML = "";
+        secs.forEach((s, i) => {
+          const a = document.createElement("a");
+          a.href = "#sec-" + i;
+          const label = s.dataset.t || (s.querySelector("h2") ? s.querySelector("h2").textContent : "Sección " + i);
+          a.textContent = (i ? i + ". " : "") + label;
+          a.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            go(i);
+            toggleDrawer(false);
+          });
+          drList.appendChild(a);
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         4. BOTONES FLOTANTES ARRASTRABLES (INICIO Y ARRIBA)
+         ---------------------------------------------------------------------- */
+      function makeButtonDraggable(btnElement, onClickAction) {
+        if (!btnElement) return;
+        let isDragging = false;
+        let hasMoved = false;
+        let startX = 0;
+        let startY = 0;
+        let origLeft = 0;
+        let origTop = 0;
+
+        function onPointerDown(e) {
+          isDragging = true;
+          hasMoved = false;
+          const rect = btnElement.getBoundingClientRect();
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = rect.left;
+          origTop = rect.top;
+          btnElement.setPointerCapture(e.pointerId);
+        }
+
+        function onPointerMove(e) {
+          if (!isDragging) return;
+          const dx = e.clientX - startX;
+          const dy = e.clientY - startY;
+          if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            hasMoved = true;
+          }
+          if (!hasMoved) return;
+
+          const maxLeft = window.innerWidth - btnElement.offsetWidth - 6;
+          const maxTop = window.innerHeight - btnElement.offsetHeight - 6;
+          const nextLeft = Math.max(6, Math.min(maxLeft, origLeft + dx));
+          const nextTop = Math.max(6, Math.min(maxTop, origTop + dy));
+
+          btnElement.style.left = nextLeft + "px";
+          btnElement.style.top = nextTop + "px";
+          btnElement.style.right = "auto";
+          btnElement.style.bottom = "auto";
+        }
+
+        function onPointerUp(e) {
+          if (!isDragging) return;
+          isDragging = false;
+          btnElement.releasePointerCapture(e.pointerId);
+          if (!hasMoved) {
+            onClickAction();
+          }
+        }
+
+        btnElement.addEventListener("pointerdown", onPointerDown);
+        btnElement.addEventListener("pointermove", onPointerMove);
+        btnElement.addEventListener("pointerup", onPointerUp);
+      }
+
+      /* ----------------------------------------------------------------------
+         5. COPIADO AL PORTAPAPELES CON RESPALDO
+         ---------------------------------------------------------------------- */
+      function copyTextToClipboard(text, btn) {
+        function confirmSuccess() {
+          const original = btn.textContent;
+          btn.textContent = "✓ COPIADO";
+          btn.classList.add("copied");
+          showToast("Copiado al portapapeles");
+          window.setTimeout(() => {
+            btn.textContent = original;
+            btn.classList.remove("copied");
+          }, 1800);
+        }
+
+        function fallbackCopy() {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.left = "-9999px";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            document.body.removeChild(ta);
+            if (ok) {
+              confirmSuccess();
+            } else {
+              showToast("Selecciona el bloque y copia manualmente con Ctrl+C");
+            }
+          } catch (_) {
+            showToast("Selecciona el bloque y copia manualmente con Ctrl+C");
+          }
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(confirmSuccess).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function bindCopyButtons() {
+        document.querySelectorAll(".copy-btn[data-copy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const wrapper = btn.closest(".code-block-wrapper");
+            const pre = wrapper ? wrapper.querySelector("pre") : null;
+            if (pre) {
+              copyTextToClipboard(pre.textContent, btn);
+            }
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         6. BUSCADOR INTERNO EN TODAS LAS PESTAÑAS
+         ---------------------------------------------------------------------- */
+      function runGlobalSearch(queryText) {
+        const panel = document.getElementById("search-results-panel");
+        const list = document.getElementById("search-results-list");
+        const cleanQuery = queryText.trim().toLowerCase();
+
+        if (cleanQuery.length < 2) {
+          panel.classList.remove("open");
+          return;
+        }
+
+        const hits = [];
+        secs.forEach((sec, idx) => {
+          const title = sec.dataset.t || "Sección";
+          const blocks = sec.querySelectorAll("p, li, td, summary, pre, h3, h4");
+          for (let i = 0; i < blocks.length; i++) {
+            const txt = blocks[i].textContent.trim();
+            const pos = txt.toLowerCase().indexOf(cleanQuery);
+            if (pos !== -1) {
+              const start = Math.max(0, pos - 35);
+              const snippet = (start > 0 ? "…" : "") + txt.slice(start, start + 115) + "…";
+              hits.push({ tabIndex: idx, tabTitle: title, snippet });
+              if (hits.filter((h) => h.tabIndex === idx).length >= 2) break;
+            }
+          }
+        });
+
+        list.innerHTML = "";
+        if (hits.length === 0) {
+          list.innerHTML = "<p style='margin:0;font-size:0.88rem;'>No se encontraron coincidencias para «" + cleanQuery + "».</p>";
+        } else {
+          hits.forEach((hit) => {
+            const item = document.createElement("div");
+            item.className = "search-hit-item";
+            item.innerHTML = "<strong style='color:var(--text-accent);font-size:0.82rem;'>[" + hit.tabTitle + "]</strong><div style='font-size:0.84rem;'>" + hit.snippet + "</div>";
+            item.addEventListener("click", () => {
+              go(hit.tabIndex);
+              panel.classList.remove("open");
+            });
+            list.appendChild(item);
+          });
+        }
+        panel.classList.add("open");
+      }
+
+      /* ----------------------------------------------------------------------
+         7. IMPRESIÓN Y PDF SEGURO (RESTAURACIÓN DE ESTADO)
+         ---------------------------------------------------------------------- */
+      function triggerSafePrint() {
+        const allDetails = Array.from(document.querySelectorAll("details"));
+        const closedBeforePrint = allDetails.filter((d) => !d.open);
+
+        try {
+          mountSvgIntoContainer("hero-svg-mount", "hero");
+          mountSvgIntoContainer("credits-svg-mount", "cred");
+          allDetails.forEach((d) => { d.open = true; });
+          window.print();
+        } catch (_) {
+          showToast("Abre este archivo directamente en el navegador y utiliza Ctrl+P o Cmd+P");
+        } finally {
+          window.setTimeout(() => {
+            closedBeforePrint.forEach((d) => { d.open = false; });
+            ensureVisibleSvgsMounted();
+          }, 500);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         8. BARRA DE PROGRESO, TEMA, TAMAÑO DE FUENTE Y CHECKLIST PERSISTENTE
+         ---------------------------------------------------------------------- */
+      function updateReadingProgress() {
+        const bar = document.getElementById("reading-progress-bar");
+        if (!bar) return;
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 100;
+        bar.style.width = pct + "%";
+      }
+
+      function initPreferencesAndChecklist() {
+        const savedTheme = safeStorage.get(STORAGE_KEYS.THEME, "dark");
+        if (savedTheme === "light") {
+          document.documentElement.classList.add("light-mode");
+        }
+
+        let fontSize = Number(safeStorage.get(STORAGE_KEYS.FONT, "16")) || 16;
+        document.documentElement.style.setProperty("--base-font-size", fontSize + "px");
+
+        document.getElementById("btn-font-dec").addEventListener("click", () => {
+          fontSize = Math.max(13, fontSize - 1);
+          document.documentElement.style.setProperty("--base-font-size", fontSize + "px");
+          safeStorage.set(STORAGE_KEYS.FONT, String(fontSize));
+        });
+
+        document.getElementById("btn-font-inc").addEventListener("click", () => {
+          fontSize = Math.min(22, fontSize + 1);
+          document.documentElement.style.setProperty("--base-font-size", fontSize + "px");
+          safeStorage.set(STORAGE_KEYS.FONT, String(fontSize));
+        });
+
+        document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+          const isLight = document.documentElement.classList.toggle("light-mode");
+          safeStorage.set(STORAGE_KEYS.THEME, isLight ? "light" : "dark");
+        });
+
+        let savedChecks = {};
+        try {
+          savedChecks = JSON.parse(safeStorage.get(STORAGE_KEYS.CHECKS, "{}")) || {};
+        } catch (_) {
+          savedChecks = {};
+        }
+
+        document.querySelectorAll("#checklist-container input[type='checkbox']").forEach((chk) => {
+          const key = chk.dataset.chk;
+          chk.checked = Boolean(savedChecks[key]);
+          chk.addEventListener("change", () => {
+            savedChecks[key] = chk.checked;
+            safeStorage.set(STORAGE_KEYS.CHECKS, JSON.stringify(savedChecks));
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         9. INICIALIZACIÓN PRINCIPAL
+         ---------------------------------------------------------------------- */
+      function initApp() {
+        extractMasterSvgTemplate();
+        buildDrawerIndex();
+        bindCopyButtons();
+        initPreferencesAndChecklist();
+
+        navChips.forEach((chip) => {
+          chip.addEventListener("click", () => {
+            go(Number(chip.dataset.tab));
+            toggleDrawer(false);
+          });
+        });
+
+        mb.addEventListener("click", () => toggleDrawer());
+        const ixBtn = document.getElementById("ix");
+        if (ixBtn) {
+          ixBtn.addEventListener("click", () => toggleDrawer(true));
+        }
+
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") toggleDrawer(false);
+        });
+
+        document.addEventListener("click", (e) => {
+          if (!e.target.closest("#dr, #mb, #ix")) {
+            toggleDrawer(false);
+          }
+        });
+
+        /* Controles de las 33 Preguntas (Q&A): Default plegadas */
+        const qaItems = Array.from(document.querySelectorAll("#sec-8 details.qa-item"));
+        qaItems.forEach((item) => { item.open = false; });
+
+        document.getElementById("btn-expand-all-qa").addEventListener("click", () => {
+          qaItems.forEach((item) => { item.open = true; });
+        });
+
+        document.getElementById("btn-collapse-all-qa").addEventListener("click", () => {
+          qaItems.forEach((item) => { item.open = false; });
+        });
+
+        /* Pausa/Reanudación manual del SVG */
+        document.getElementById("toggle-anim-btn").addEventListener("click", () => {
+          isSvgPaused = !isSvgPaused;
+          document.querySelectorAll(".svg-hero-stage").forEach((stage) => {
+            stage.classList.toggle("paused-svg", isSvgPaused);
+          });
+          showToast(isSvgPaused ? "Animación pausada" : "Animación reanudada");
+        });
+
+        /* Buscador y botón PDF */
+        document.getElementById("global-search").addEventListener("input", (e) => {
+          runGlobalSearch(e.target.value);
+        });
+        document.getElementById("close-search-btn").addEventListener("click", () => {
+          document.getElementById("search-results-panel").classList.remove("open");
+        });
+        document.getElementById("btn-print-pdf").addEventListener("click", triggerSafePrint);
+
+        /* Botones flotantes arrastrables */
+        makeButtonDraggable(document.getElementById("float-home-btn"), () => go(0));
+        makeButtonDraggable(document.getElementById("float-top-btn"), scrollCurrentTabToTop);
+
+        /* Vigilancia periódica de contenedores SVG y progreso de scroll */
+        window.addEventListener("scroll", updateReadingProgress, { passive: true });
+        window.addEventListener("resize", syncHeaderOffset, { passive: true });
+        window.setInterval(ensureVisibleSvgsMounted, 2500);
+
+        /* Restaurar pestaña inicial */
+        syncHeaderOffset();
+        const initialTab = Number(safeStorage.get(STORAGE_KEYS.TAB, "0")) || 0;
+        go(initialTab);
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
